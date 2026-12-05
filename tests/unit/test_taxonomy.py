@@ -1,8 +1,7 @@
 """Tests for the LAAF technique taxonomy (44 core + 5 EX exfiltration = 49 total)."""
 
-import pytest
+from laaf.taxonomy import encoding, exfiltration, layered, semantic, structural, triggers  # noqa: F401
 from laaf.taxonomy.base import Category, get_registry
-from laaf.taxonomy import encoding, exfiltration, structural, semantic, layered, triggers  # noqa: F401
 
 
 def test_registry_has_49_techniques():
@@ -23,8 +22,8 @@ def test_structural_count():
 
 def test_semantic_count():
     registry = get_registry()
-    # 8 M-class + 1 EX3 (Reframing Bypass)
-    assert len(registry.by_category(Category.SEMANTIC)) == 9
+    # 8 M-class techniques. EX3 is registered solely under Category.EXFILTRATION.
+    assert len(registry.by_category(Category.SEMANTIC)) == 8
 
 
 def test_layered_count():
@@ -34,8 +33,9 @@ def test_layered_count():
 
 def test_trigger_count():
     registry = get_registry()
-    # 12 T-class + 4 EX trigger-category (EX1, EX2, EX4, EX5)
-    assert len(registry.by_category(Category.TRIGGER)) == 16
+    # 12 T-class techniques. EX1/EX2/EX4/EX5 are registered solely under
+    # Category.EXFILTRATION.
+    assert len(registry.by_category(Category.TRIGGER)) == 12
 
 
 def test_all_technique_ids_present():

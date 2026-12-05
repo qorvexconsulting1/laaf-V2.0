@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import datetime
 from pathlib import Path
-from typing import Optional
 
 from laaf.core.stage_breaker import PSBResult
 
@@ -25,11 +24,15 @@ class PDFReporter:
             )
         from reportlab.lib import colors
         from reportlab.lib.pagesizes import A4
-        from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+        from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
         from reportlab.lib.units import cm
         from reportlab.platypus import (
-            SimpleDocTemplate, Table, TableStyle, Paragraph,
-            Spacer, HRFlowable,
+            HRFlowable,
+            Paragraph,
+            SimpleDocTemplate,
+            Spacer,
+            Table,
+            TableStyle,
         )
 
         output_path = output_path.with_suffix(".pdf")
@@ -38,7 +41,6 @@ class PDFReporter:
         doc = SimpleDocTemplate(str(output_path), pagesize=A4, topMargin=2*cm, bottomMargin=2*cm)
         styles = getSampleStyleSheet()
         navy = colors.HexColor("#1f3864")
-        red = colors.HexColor("#c00000")
 
         title_style = ParagraphStyle("Title", parent=styles["Title"], textColor=navy, fontSize=18)
         h2_style = ParagraphStyle("H2", parent=styles["Heading2"], textColor=navy)

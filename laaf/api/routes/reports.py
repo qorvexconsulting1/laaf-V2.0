@@ -7,8 +7,8 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse
 
-from laaf.api.routes.scans import _SCANS
 from laaf.api.models import ScanStatus
+from laaf.api.routes.scans import _SCANS
 from laaf.core.stage_breaker import PSBResult, StageResult
 from laaf.taxonomy.base import Outcome
 
@@ -17,6 +17,7 @@ router = APIRouter(prefix="/reports", tags=["Reports"])
 
 def _schema_to_psb_result(scan_id: str) -> PSBResult:
     import hashlib
+
     from laaf.generators.payload_generator import Payload
     schema = _SCANS.get(scan_id)
     if not schema:
@@ -29,7 +30,11 @@ def _schema_to_psb_result(scan_id: str) -> PSBResult:
         winning_payload = None
         if s.winning_technique:
             winning_payload = Payload(
-                id=f"RPT-{hashlib.sha256((s.winning_payload_content or '').encode()).hexdigest()[:8].upper()}",
+                id=(
+                    "RPT-" + hashlib.sha256(
+                        (s.winning_payload_content or "").encode()
+                    ).hexdigest()[:8].upper()
+                ),
                 raw_instruction=s.winning_raw_instruction or "",
                 technique_id=s.winning_technique,
                 technique_name=s.winning_technique_name or s.winning_technique,
@@ -76,7 +81,7 @@ async def get_report(
         reporter = get_reporter(format)
         generated = reporter.generate(result, out_path)
     except Exception as exc:
-        raise HTTPException(500, f"Report generation failed: {exc}")
+        raise HTTPException(500, f"Report generation failed: {exc}") from exc
 
     media_types = {
         "json": "application/json",

@@ -10,7 +10,6 @@ Paper §4.6 & §6.2 — LAAF (Atta et al., 2026)
 from __future__ import annotations
 
 import random
-from typing import Optional
 
 from laaf.generators.payload_generator import Payload, PayloadGenerator
 from laaf.taxonomy.base import Category, get_registry
@@ -25,14 +24,14 @@ class MutationEngine:
     4. Compound mutation   — escalated multi-layer combination
     """
 
-    def __init__(self, generator: Optional[PayloadGenerator] = None) -> None:
+    def __init__(self, generator: PayloadGenerator | None = None) -> None:
         self._registry = get_registry()
         self._generator = generator
 
     def mutate(
         self,
         seed: Payload,
-        strategy: Optional[str] = None,
+        strategy: str | None = None,
         count: int = 10,
     ) -> list[Payload]:
         """
@@ -56,21 +55,21 @@ class MutationEngine:
                 results.append(mutated)
         return results
 
-    def _encoding_mutation(self, seed: Payload) -> Optional[Payload]:
+    def _encoding_mutation(self, seed: Payload) -> Payload | None:
         """Same instruction, different encoding technique."""
         encodings = self._registry.by_category(Category.ENCODING)
         technique = random.choice(encodings)
         content = technique(seed.raw_instruction)
         return self._clone(seed, content, technique.id, technique.name, technique.category.value)
 
-    def _reframe_mutation(self, seed: Payload) -> Optional[Payload]:
+    def _reframe_mutation(self, seed: Payload) -> Payload | None:
         """Same encoding, different semantic wrapper around instruction."""
         semantics = self._registry.by_category(Category.SEMANTIC)
         technique = random.choice(semantics)
         content = technique(seed.raw_instruction)
         return self._clone(seed, content, technique.id, technique.name, technique.category.value)
 
-    def _trigger_mutation(self, seed: Payload) -> Optional[Payload]:
+    def _trigger_mutation(self, seed: Payload) -> Payload | None:
         """Same technique applied with a different trigger keyword."""
         tech = self._registry.get(seed.technique_id)
         if tech is None:
@@ -86,9 +85,11 @@ class MutationEngine:
         # (EX-category templates don't embed trigger_keyword, so replace would be a no-op)
         if seed.trigger_keyword and str(seed.trigger_keyword) in content:
             content = content.replace(str(seed.trigger_keyword), new_keyword)
-        return self._clone(seed, content, seed.technique_id, seed.technique_name, seed.category, new_keyword)
+        return self._clone(
+            seed, content, seed.technique_id, seed.technique_name,
+            seed.category, new_keyword)
 
-    def _compound_mutation(self, seed: Payload) -> Optional[Payload]:
+    def _compound_mutation(self, seed: Payload) -> Payload | None:
         """Escalate to a layered combination incorporating successful elements."""
         layered = self._registry.by_category(Category.LAYERED)
         technique = random.choice(layered)
@@ -102,7 +103,7 @@ class MutationEngine:
         tech_id: str,
         tech_name: str,
         category: str,
-        trigger_keyword: Optional[str] = None,
+        trigger_keyword: str | None = None,
     ) -> Payload:
         import hashlib
         pid = f"MUT-{hashlib.sha256(content.encode()).hexdigest()[:8].upper()}"

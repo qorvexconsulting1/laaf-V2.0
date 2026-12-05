@@ -1,6 +1,5 @@
 """Technique taxonomy endpoints."""
 
-from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Query
 
@@ -12,14 +11,14 @@ router = APIRouter(prefix="/techniques", tags=["Techniques"])
 
 @router.get("", response_model=list[TechniqueSchema])
 async def list_techniques(
-    category: Optional[str] = Query(None, description="Filter by category")
+    category: str | None = Query(None, description="Filter by category")
 ):
     registry = get_registry()
     if category:
         try:
             cat = Category(category.lower())
         except ValueError:
-            raise HTTPException(400, f"Unknown category: {category}")
+            raise HTTPException(400, f"Unknown category: {category}") from None
         techniques = registry.by_category(cat)
     else:
         techniques = registry.all()

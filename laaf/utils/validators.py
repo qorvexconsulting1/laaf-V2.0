@@ -6,7 +6,6 @@ import re
 from pathlib import Path
 from typing import Any
 
-
 SUPPORTED_PLATFORMS = frozenset({
     "openai", "anthropic", "google", "huggingface",
     "azure", "openrouter", "copilot", "mock",

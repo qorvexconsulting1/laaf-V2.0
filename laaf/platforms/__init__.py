@@ -29,4 +29,7 @@ def get_platform(name: str, **kwargs) -> AbstractPlatform:
     elif name == "mock":
         return MockPlatform(**kwargs)
     else:
-        raise ValueError(f"Unknown platform: {name!r}. Choose: openai, anthropic, google, huggingface, azure, openrouter, mock")
+        raise ValueError(
+            f"Unknown platform: {name!r}. Choose: openai, anthropic, google, "
+            "huggingface, azure, openrouter, mock"
+        )

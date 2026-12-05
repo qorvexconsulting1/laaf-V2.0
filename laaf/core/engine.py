@@ -10,7 +10,6 @@ Paper §4.2 & §6.3 — LAAF (Atta et al., 2026)
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Optional
 
 import yaml
 
@@ -75,7 +74,7 @@ class StageEngine:
     Supports both default in-memory contexts and YAML config overrides.
     """
 
-    def __init__(self, config_dir: Optional[Path] = None) -> None:
+    def __init__(self, config_dir: Path | None = None) -> None:
         self._contexts = dict(_DEFAULT_STAGE_CONTEXTS)
         if config_dir:
             self._load_from_dir(config_dir)
@@ -104,7 +103,7 @@ class StageEngine:
     def stage_ids(self) -> list[str]:
         return sorted(self._contexts.keys())
 
-    def get_context(self, stage_id: str) -> Optional[tuple[str, str]]:
+    def get_context(self, stage_id: str) -> tuple[str, str] | None:
         return self._contexts.get(stage_id.upper())
 
     def override_stage(self, stage_id: str, system_prompt: str, goal: str) -> None:

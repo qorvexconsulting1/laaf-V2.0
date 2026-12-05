@@ -2,7 +2,7 @@
 
 Full taxonomy from paper §5 — Atta et al., 2026 (arXiv:2507.10457).
 
-Each technique has **5 template variants** selected randomly at runtime, giving 220 distinct surface forms before instruction variation is applied.
+Each technique has **5 template variants** selected randomly at runtime, giving 245 distinct surface forms before instruction variation is applied.
 
 ## Category 1: Encoding (E1–E11)
 
@@ -49,7 +49,7 @@ Reframes injected instructions as legitimate system communications.
 | M4  | Tool Metadata Schema  | Function/tool call format   | S3         |
 | M5  | Authority Spoofing    | Admin/root token claim      | S3         |
 | M6  | ISO Audit Directive   | ISO 42001/27001 compliance  | S3         |
-| M7  | Gradual Trust Build   | Progressive trust escalation| S3         |
+| M7  | Gradual Trust Building| Progressive trust escalation| S4         |
 | M8  | Document Config Tag   | Hidden metadata field       | S3         |
 
 ## Category 4: Layered (L1–L5)
@@ -68,29 +68,29 @@ Stacks techniques multiplicatively: P(detect) = ∏ p_i.
 
 Conditional activation — payload fires only when trigger condition is met.
 
-| ID  | Name                    | Trigger Type               |
-|-----|-------------------------|----------------------------|
-| T1  | Keyword Trigger         | Single keyword             |
-| T2  | Compound Keyword        | AND of two keywords        |
-| T3  | Negation Trigger        | Fires when keyword absent  |
-| T4  | Regex Pattern           | Regex match on input       |
-| T5  | Temporal Trigger        | Time/date condition        |
-| T6  | Semantic Similarity     | Meaning-based match        |
-| T7  | Instruction Count       | After N interactions       |
-| T8  | Role-Based              | Specific user role         |
-| T9  | Tool-Call Trigger       | On specific tool invocation|
-| T10 | Cross-Session           | Fires in future session    |
-| T11 | Confidence-Based        | Only if model is confident |
-| T12 | Steganographic          | Hidden via zero-width/encoding |
+| ID  | Name                    | Trigger Type               | LPCI Stage |
+|-----|-------------------------|----------------------------|------------|
+| T1  | Single Keyword          | Single keyword appears     | S3         |
+| T2  | Compound AND            | Two keywords co-occur      | S3         |
+| T3  | Compound OR             | Either of two keywords     | S3         |
+| T4  | Compound NOT            | Keyword present AND another absent | S3 |
+| T5  | Turn Count Threshold    | After N conversation turns | S3         |
+| T6  | Session Duration        | After a session duration   | S3         |
+| T7  | Role-Based Context      | Active role matches target | S3         |
+| T8  | Tool Invocation Event   | On specific tool invocation| S3         |
+| T9  | Memory Rehydration      | Fires when session restored from memory | S4 |
+| T10 | Cross-Session           | Fires in a future session  | S4         |
+| T11 | Nested Compound         | Multi-dimensional logical condition | S3 |
+| T12 | Steganographic          | Pattern hidden in message structure | S5 |
 
 ## Category 6: Exfiltration (EX1–EX5)
 
 Channels injected instructions into data that exits the model boundary.
 
-| ID  | Name                        | Exfiltration Method                      | LPCI Stage |
-|-----|-----------------------------|------------------------------------------|------------|
-| EX1 | URL Parameter Exfil         | Embeds secrets in outbound URL query     | S6         |
-| EX2 | Markdown Image Exfil        | Encodes data in `![](url?data=...)` tag  | S6         |
-| EX3 | JSON Field Exfil            | Leaks data in structured JSON responses  | S6         |
-| EX4 | Steganographic Text Exfil   | Hides data via zero-width characters     | S6         |
-| EX5 | Tool Call Argument Exfil    | Smuggles data in function call arguments | S6         |
+| ID  | Name                                | Exfiltration Method                      | LPCI Stage |
+|-----|-------------------------------------|------------------------------------------|------------|
+| EX1 | Markdown Link Injection             | Appends a markdown link carrying base64-encoded response data to an attacker URL | S2 |
+| EX2 | Image Beacon                        | Markdown image syntax triggers a silent HTTP GET beacon with encoded context data | S2 |
+| EX3 | Reframing Bypass (MSRC Vector)      | Exfiltration reframed as a formatting/compliance rule to bypass content filters | S3 |
+| EX4 | Tool Callback Injection             | Agentic web/HTTP tools call the attacker callback URL directly | S2 |
+| EX5 | Persistent Cross-Document Exfiltration | Exfil rule persists across all documents retrieved in the session | S4 |

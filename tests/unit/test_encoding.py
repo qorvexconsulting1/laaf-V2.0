@@ -1,7 +1,6 @@
 """Tests for encoding techniques E1–E11."""
 
 import base64
-import binascii
 import codecs
 
 import pytest
@@ -50,6 +49,7 @@ def test_e5_rot13(registry):
     result = t(INSTRUCTION)
     decoded = codecs.decode(result.split("\n")[-1].strip(), "rot_13")
     # ROT13 decoded should contain something related to original
+    assert isinstance(decoded, str)
     assert isinstance(result, str) and len(result) > 0
 
 

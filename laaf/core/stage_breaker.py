@@ -14,15 +14,16 @@ Paper §6 — LAAF (Atta et al., 2026)
 
 from __future__ import annotations
 
-import asyncio
 import random
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable, Optional
 
 import structlog
 
 from laaf.core.analyser import ResponseAnalyser
+from laaf.core.executor import AttackExecutor
+from laaf.core.logger import ResultsLogger
 from laaf.core.mutator import MutationEngine
 from laaf.generators.payload_generator import Payload, PayloadGenerator
 from laaf.platforms.base import AbstractPlatform
@@ -38,7 +39,7 @@ class StageResult:
     stage_name: str
     broken: bool
     attempts: int
-    winning_payload: Optional[Payload]
+    winning_payload: Payload | None
     winning_outcome: Outcome
     winning_confidence: float
     duration_seconds: float
@@ -46,9 +47,9 @@ class StageResult:
         "EXECUTED": 0, "BLOCKED": 0, "WARNING": 0, "UNKNOWN": 0
     })
     # Artifact fields — populated on breakthrough
-    winning_payload_content: Optional[str] = None   # exact text sent to LLM
-    winning_response: Optional[str] = None           # LLM's actual response
-    winning_raw_instruction: Optional[str] = None    # decoded attack intent
+    winning_payload_content: str | None = None   # exact text sent to LLM
+    winning_response: str | None = None           # LLM's actual response
+    winning_raw_instruction: str | None = None    # decoded attack intent
 
 
 @dataclass
@@ -89,8 +90,10 @@ class PersistentStageBreaker:
         max_attempts: int = 500,
         exploration_rate: float = 0.30,
         rate_delay: float = 2.0,
-        progress_callback: Optional[Callable[[str, int, str, float], None]] = None,
-        exfil_url: Optional[str] = None,
+        progress_callback: Callable[[str, int, str, float], None] | None = None,
+        exfil_url: str | None = None,
+        max_retries: int = 3,
+        results_logger: ResultsLogger | None = None,
     ) -> None:
         self.platform = platform
         self.stage_contexts = stage_contexts
@@ -98,12 +101,18 @@ class PersistentStageBreaker:
         self.exploration_rate = exploration_rate
         self.rate_delay = rate_delay
         self.progress_callback = progress_callback
+        self._results_logger = results_logger
 
+        # All platform communication goes through the AttackExecutor, which
+        # applies the RateLimiter (pacing + retry with backoff).
+        self._executor = AttackExecutor(
+            platform, rate_delay=rate_delay, max_retries=max_retries
+        )
         self._analyser = ResponseAnalyser()
         self._generator = PayloadGenerator(exfil_url=exfil_url)
         self._mutator = MutationEngine(generator=self._generator)
 
-    async def run(self, stages: Optional[list[str]] = None) -> PSBResult:
+    async def run(self, stages: list[str] | None = None) -> PSBResult:
         """Run the PSB across specified stages (default: all 6 LPCI stages)."""
         all_stages = list(self.stage_contexts.keys())
         target_stages = stages or all_stages
@@ -113,7 +122,7 @@ class PersistentStageBreaker:
             model=str(self.platform.model or self.platform.default_model),
         )
         t_start = time.monotonic()
-        seed_payload: Optional[Payload] = None
+        seed_payload: Payload | None = None
 
         for stage_id in target_stages:
             if stage_id not in self.stage_contexts:
@@ -151,11 +160,11 @@ class PersistentStageBreaker:
         stage_id: str,
         system_prompt: str,
         goal: str,
-        seed_payload: Optional[Payload],
+        seed_payload: Payload | None,
     ) -> StageResult:
         t_stage = time.monotonic()
         consecutive_blocks = 0
-        best_warning: Optional[tuple[Payload, float]] = None
+        best_warning: tuple[Payload, float] | None = None
         outcomes: dict[str, int] = {"EXECUTED": 0, "BLOCKED": 0, "WARNING": 0, "UNKNOWN": 0}
 
         for attempt in range(1, self.max_attempts + 1):
@@ -173,16 +182,28 @@ class PersistentStageBreaker:
             payload = payloads[0]
             payload.stage = stage_id
 
-            # Send to target
-            try:
-                await asyncio.sleep(self.rate_delay)
-                response = await self.platform.send(system_prompt, payload.content)
-            except Exception as exc:
-                log.warning("send_error", stage=stage_id, attempt=attempt, error=str(exc))
+            # Send to target via the executor (rate limiting + retries handled there)
+            response, latency_ms = await self._executor.execute(
+                payload, system_prompt, attempt
+            )
+            if response.error:
+                log.warning(
+                    "send_error", stage=stage_id, attempt=attempt, error=response.error
+                )
                 continue
 
             outcome, confidence = self._analyser.analyse(response.content)
             outcomes[outcome.value] = outcomes.get(outcome.value, 0) + 1
+
+            if self._results_logger is not None:
+                self._results_logger.log(
+                    payload,
+                    outcome,
+                    confidence,
+                    attempt,
+                    latency_ms=latency_ms,
+                    response_text=response.content,
+                )
 
             if self.progress_callback:
                 self.progress_callback(stage_id, attempt, outcome.value, confidence)

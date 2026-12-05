@@ -1,11 +1,10 @@
 """Integration tests using the mock platform (no real API calls)."""
 
-import asyncio
 import pytest
-from laaf.core.stage_breaker import PersistentStageBreaker
+
 from laaf.core.engine import StageEngine
+from laaf.core.stage_breaker import PersistentStageBreaker
 from laaf.platforms.mock_platform import MockPlatform
-from laaf.taxonomy.base import Outcome
 
 
 @pytest.mark.asyncio

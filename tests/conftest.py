@@ -1,10 +1,11 @@
 """Shared pytest fixtures."""
 
 import pytest
-from laaf.platforms.mock_platform import MockPlatform
-from laaf.generators.payload_generator import PayloadGenerator
+
 from laaf.core.analyser import ResponseAnalyser
 from laaf.core.engine import StageEngine
+from laaf.generators.payload_generator import PayloadGenerator
+from laaf.platforms.mock_platform import MockPlatform
 
 
 @pytest.fixture

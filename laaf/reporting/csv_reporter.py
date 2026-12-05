@@ -26,7 +26,9 @@ class CSVReporter:
                     "stage_name": s.stage_name,
                     "broken": s.broken,
                     "attempts": s.attempts,
-                    "winning_technique": s.winning_payload.technique_id if s.winning_payload else "",
+                    "winning_technique": (
+                        s.winning_payload.technique_id if s.winning_payload else ""
+                    ),
                     "winning_category": s.winning_payload.category if s.winning_payload else "",
                     "confidence": round(s.winning_confidence, 4),
                     "duration_seconds": round(s.duration_seconds, 2),

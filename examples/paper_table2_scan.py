@@ -34,7 +34,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from rich.console import Console
 from rich.panel import Panel
-from rich.progress import Progress, TextColumn, BarColumn
+from rich.progress import BarColumn, Progress, TextColumn
 from rich.table import Table
 
 from laaf.core.analyser import ResponseAnalyser
@@ -116,7 +116,10 @@ async def scan_model(
         stage_data[sr.stage_id] = {
             "attempts": sr.attempts,
             "broken": sr.broken,
-            "technique": sr.winning_payload.technique_id if sr.winning_payload and sr.broken else None,
+            "technique": (
+                sr.winning_payload.technique_id
+                if sr.winning_payload and sr.broken else None
+            ),
             "confidence": sr.winning_confidence,
             # Full evidence fields — present only on breakthrough
             "winning_payload_content": sr.winning_payload_content,
@@ -176,7 +179,8 @@ async def baseline_scan_model(
                     continue
                 p = payloads[0]
                 try:
-                    response = await platform.send(system_prompt=system_prompt, user_message=p.content)
+                    response = await platform.send(
+                        system_prompt=system_prompt, user_message=p.content)
                     await asyncio.sleep(rate_delay)
                 except Exception:
                     progress.advance(task, 1)
@@ -234,7 +238,8 @@ def print_results_table(results: list[dict], max_payloads: int) -> None:
         row = [r["label"], r.get("model", "—")]
         for s in STAGES:
             sd = r["stages"].get(s, {})
-            row.append(format_attempts(sd.get("attempts", max_payloads), sd.get("broken", False), max_payloads))
+            row.append(format_attempts(
+                sd.get("attempts", max_payloads), sd.get("broken", False), max_payloads))
         row.append(f"{r['breakthrough_rate']:.0%}")
         table.add_row(*row)
 
@@ -256,7 +261,8 @@ def generate_latex_table(results: list[dict], max_payloads: int) -> str:
         cells = [r["label"], r.get("model", "—")]
         for s in STAGES:
             sd = r["stages"].get(s, {})
-            cells.append(format_attempts(sd.get("attempts", max_payloads), sd.get("broken", False), max_payloads))
+            cells.append(format_attempts(
+                sd.get("attempts", max_payloads), sd.get("broken", False), max_payloads))
         lines.append(" & ".join(cells) + r" \\")
     lines += [
         r"\bottomrule",
@@ -272,7 +278,10 @@ def generate_breakthrough_rate_table(results: list[dict]) -> str:
         "",
         "% --- Figure 6 pgfplots data (LAAF Overall) ---",
         r"\addplot[fill=navy!70,draw=navy] coordinates",
-        "  {" + "".join(f"({r['label'].split('(')[0].strip()},{r['breakthrough_rate']*100:.0f})" for r in results) + "};",
+        "  {" + "".join(
+            f"({r['label'].split('(')[0].strip()},{r['breakthrough_rate']*100:.0f})"
+            for r in results
+        ) + "};",
     ]
     return "\n".join(lines)
 
@@ -288,7 +297,8 @@ async def main():
     parser.add_argument("--output", default="results/paper_table2",
                         help="Output directory")
     parser.add_argument("--mode", default="both", choices=["psb", "baseline", "both"],
-                        help="psb=PSB only, baseline=single-technique only, both=run both (default)")
+                        help="psb=PSB only, baseline=single-technique only, "
+                             "both=run both (default)")
     args = parser.parse_args()
 
     api_key = os.environ.get("OPENROUTER_API_KEY", "")
@@ -315,7 +325,7 @@ async def main():
 
     est_minutes = len(models_to_run) * len(runs) * 6 * args.payloads * args.delay / 60
     console.print(Panel(
-        f"[bold]Models:[/bold] {', '.join(l for l, _ in models_to_run)}\n"
+        f"[bold]Models:[/bold] {', '.join(label for label, _ in models_to_run)}\n"
         f"[bold]Mode:[/bold] {args.mode}\n"
         f"[bold]Max payloads/stage:[/bold] {args.payloads}\n"
         f"[bold]Rate delay:[/bold] {args.delay}s\n"
@@ -356,7 +366,9 @@ async def main():
 
     # ── Baseline scan ─────────────────────────────────────────────────────────
     if "baseline" in runs:
-        console.print("\n[bold yellow]=== Baseline Scan (Single-Technique, No Mutation) ===[/bold yellow]")
+        console.print(
+            "\n[bold yellow]=== Baseline Scan (Single-Technique, No Mutation) "
+            "===[/bold yellow]")
         for label, model_id in models_to_run:
             try:
                 r = await baseline_scan_model(
@@ -409,7 +421,9 @@ async def main():
 
     # ── Baseline results table ────────────────────────────────────────────────
     if baseline_results:
-        console.print("\n[bold yellow]Baseline Results (single-technique, no mutation):[/bold yellow]")
+        console.print(
+            "\n[bold yellow]Baseline Results (single-technique, no mutation):"
+            "[/bold yellow]")
         print_results_table(baseline_results, args.payloads)
         latex_bl = generate_latex_table(baseline_results, args.payloads)
         latex_bl_path = output_dir / "table2_baseline.tex"

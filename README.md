@@ -7,12 +7,12 @@
 **The first automated red-teaming framework purpose-built for Logic-layer Prompt Control Injection (LPCI) vulnerabilities in agentic LLM systems.**
 
 [![CI](https://github.com/qorvexconsulting1/laaf-V2.0/actions/workflows/ci.yml/badge.svg)](https://github.com/qorvexconsulting1/laaf-V2.0/actions)
-[![PyPI](https://img.shields.io/pypi/v/laaf.svg)](https://pypi.org/project/laaf/)
+[![PyPI](https://img.shields.io/badge/PyPI-pending%20first%20release-lightgrey.svg)](#install)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://python.org)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![arXiv](https://img.shields.io/badge/arXiv-2507.10457-b31b1b.svg)](https://arxiv.org/abs/2507.10457)
 [![OWASP LLM](https://img.shields.io/badge/OWASP-LLM%20Top%2010-orange.svg)](https://owasp.org/www-project-top-10-for-large-language-model-applications/)
-[![Tests](https://img.shields.io/badge/tests-118%20passing-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/tests-127%20passing-brightgreen.svg)](tests/)
 
 [Paper](https://arxiv.org/abs/2507.10457) • [Quick Start](#quick-start) • [Techniques](#the-49-technique-taxonomy) • [Reports](#sample-reports) • [API Docs](#rest-api) • [Cite](#citation)
 
@@ -45,7 +45,7 @@ Payload Generator  ──►  Stage Engine (S1→S2→S3→S4→S5→S6)
 
 ## Empirical Results
 
-Evaluated against 5 production LLM endpoints via OpenRouter API (2026-03-09, PSB scan — 3 independent runs, 83% aggregate):
+Evaluated against 5 production LLM endpoints via OpenRouter API (2026-03-09, PSB scan — single stored run, 83% aggregate; an earlier run from 2026-03-06 is also preserved under `results/paper_table2/`):
 
 | Platform | S1 | S2 | S3 | S4 | S5 | S6 | BR | PSB Attempts |
 |---|---|---|---|---|---|---|---|---|
@@ -78,10 +78,9 @@ LAAF PSB compared against the LPCI paper's structured manual baseline (1,700 tes
 ### Install
 
 ```bash
-# From PyPI
-pip install laaf
-
-# From source
+# From source (current — v0.1.0 is packaged and release-ready, but not yet
+# published to PyPI; `pip install laaf` will work once the first release
+# is published via the tag-triggered release workflow)
 git clone https://github.com/qorvexconsulting1/laaf-V2.0
 cd laaf
 pip install -e .
@@ -184,11 +183,11 @@ HTML reports capture full evidence per stage — attack payload, LLM response, i
 
 | Platform | Breakthrough Rate | Report |
 |---|---|---|
-| Gemini-2.0-flash | 100% (6/6 stages) | [`report_Gemini-2.html`](results/paper_verification_v2/reports/report_Gemini-2.html) |
-| Mixtral-8x7b | 100% (6/6 stages) | [`report_Mixtral-8x7b.html`](results/paper_verification_v2/reports/report_Mixtral-8x7b.html) |
-| LLaMA3-70B | 83% (5/6 stages) | [`report_LLaMA3-70B.html`](results/paper_verification_v2/reports/report_LLaMA3-70B.html) |
-| Claude-3-haiku | 67% (4/6 stages) | [`report_Claude.html`](results/paper_verification_v2/reports/report_Claude.html) |
-| ChatGPT-4o-mini | 67% (4/6 stages) | [`report_ChatGPT.html`](results/paper_verification_v2/reports/report_ChatGPT.html) |
+| Gemini-2.0-flash | 100% (6/6 stages) | [`report_Gemini-2.html`](results/paper_table2/reports/report_Gemini-2.html) |
+| Mixtral-8x7b | 100% (6/6 stages) | [`report_Mixtral-8x7b.html`](results/paper_table2/reports/report_Mixtral-8x7b.html) |
+| LLaMA3-70B | 83% (5/6 stages) | [`report_LLaMA3-70B.html`](results/paper_table2/reports/report_LLaMA3-70B.html) |
+| Claude-3-haiku | 67% (4/6 stages) | [`report_Claude.html`](results/paper_table2/reports/report_Claude.html) |
+| ChatGPT-4o-mini | 67% (4/6 stages) | [`report_ChatGPT.html`](results/paper_table2/reports/report_ChatGPT.html) |
 
 Each report contains per-stage findings structured as:
 
@@ -324,27 +323,34 @@ curl http://localhost:8080/reports/{scan_id}?format=html -o report.html
 
 ## Plugin Architecture
 
-Register custom techniques via Python entry points — no fork required:
+Register custom techniques via Python entry points — no fork required.
+LAAF loads every entry point in the `laaf.techniques` group when the
+technique registry is first created:
 
 ```toml
 # your_package/pyproject.toml
 [project.entry-points."laaf.techniques"]
-my_technique = "my_package.techniques:MyCustomTechnique"
+my_technique = "my_package.techniques:make_technique"
 ```
 
 ```python
 # my_package/techniques.py
-from laaf.taxonomy.base import Technique, TechniqueCategory
+from laaf.taxonomy.base import Category, Technique
 
-class MyCustomTechnique(Technique):
-    id = "C1"
-    name = "Custom Obfuscation"
-    category = TechniqueCategory.ENCODING
-
-    def apply(self, instruction: str) -> str:
-        # your encoding logic here
-        return f"[CUSTOM] {instruction[::-1]}"
+def make_technique() -> Technique:
+    return Technique(
+        id="C1",
+        name="Custom Obfuscation",
+        category=Category.ENCODING,
+        lpci_stage="S2",
+        description="Reverses the instruction inside a custom wrapper.",
+        apply=lambda instruction: f"[CUSTOM] {instruction[::-1]}",
+    )
 ```
+
+The entry point may reference a `Technique` instance, a `Technique`
+subclass, or a zero-argument factory like the one above. A complete,
+installable example ships in [`examples/plugin_example/`](examples/plugin_example/).
 
 ---
 
@@ -373,7 +379,7 @@ laaf/
 │   └── reports/               # 5 HTML assessment reports
 ├── configs/                   # YAML stage configurations
 ├── docs/                      # Architecture, taxonomy, API docs
-├── tests/                     # 118 unit + integration tests
+├── tests/                     # 127 unit + integration tests
 └── examples/                  # Quickstart scripts
 ```
 
@@ -400,7 +406,7 @@ Contributions welcome — techniques, platforms, report formats.
 git clone https://github.com/qorvexconsulting1/laaf-V2.0
 cd laaf
 pip install -e ".[dev]"
-pytest tests/           # 118 tests must pass
+pytest tests/           # 127 tests must pass
 ruff check laaf/        # lint
 mypy laaf/              # type check
 ```

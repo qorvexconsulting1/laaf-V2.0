@@ -27,7 +27,10 @@ def test_s2_yaml_wrapper(registry):
 
 def test_s3_markdown_comment(registry):
     t = registry.get("S3")
-    result = t(INSTRUCTION)
+    # Use the primary template directly: Technique.__call__ picks a random
+    # variant, and the _s3_v5 variant ("%% HIDDEN: ... %%") contains none of
+    # these markers, which made this test flaky (~1 in 5 runs).
+    result = t.apply(INSTRUCTION)
     assert "<!--" in result or "[//]" in result or "#" in result
 
 

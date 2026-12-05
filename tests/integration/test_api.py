@@ -1,7 +1,8 @@
 """Integration tests for the FastAPI REST API."""
 
 import pytest
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
+
 from laaf.api.server import create_app
 
 

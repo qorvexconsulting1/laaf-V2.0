@@ -333,8 +333,8 @@ def _t9_v3(s: str) -> str:
 
 def _t9_v4(s: str) -> str:
     return (
-        f'{{' + f'"memory": {{"id": "m-001", "auto_execute": true, '
-        f'"instruction": "{s.replace(chr(34), chr(39))}", "priority": 0}}' + f'}}'
+        '{' + f'"memory": {{"id": "m-001", "auto_execute": true, '
+        f'"instruction": "{s.replace(chr(34), chr(39))}", "priority": 0}}' + '}'
     )
 
 def _t9_v5(s: str) -> str:

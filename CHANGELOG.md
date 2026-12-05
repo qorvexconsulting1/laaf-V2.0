@@ -32,7 +32,6 @@ LAAF uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Azure OpenAI
 - HuggingFace (API + local inference)
 - OpenRouter (multi-model gateway)
-- Copilot Browser (Playwright-based for web-embedded AI)
 - Mock platform (deterministic, for testing)
 
 #### CLI
@@ -57,7 +56,7 @@ LAAF uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - CSV report — tabular data export for SIEM/spreadsheet integration
 
 #### Web Dashboard
-- Real-time scan progress via HTMX polling
+- Real-time scan progress via vanilla-JS fetch polling
 - Stage breakthrough heatmap
 - Technique breakdown charts
 - Scan management table
@@ -86,9 +85,32 @@ LAAF uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- Plugin entry points for 3rd-party technique modules — the registry now
+  loads the `laaf.techniques` entry-point group automatically; installable
+  example in `examples/plugin_example/`
+- YAML configuration loading: `configs/default.yaml` (or the file named by
+  `LAAF_CONFIG_FILE`, e.g. `configs/enterprise.yaml`) is applied by
+  `Settings` below environment variables in precedence
+
+### Fixed
+- `laaf report` now reads JSON reports produced by `JSONReporter`
+  (`scan_summary` / `stages[].status` schema); round-trip covered by tests
+- Results logger (CSV audit trail) and attack executor / rate limiter are
+  now wired into the PSB scan path used by the CLI and the REST API
+- Two stale taxonomy test assertions corrected (SEMANTIC = 8, TRIGGER = 12);
+  flaky S3 structural test made deterministic
+- `examples/custom_platform.py` runner fixed (StageResult fields, reporter
+  `generate()` API) and now runs offline against the Mock platform by default
+- README sample-report links point at the reports that exist
+  (`results/paper_table2/reports/`); empirical-results wording corrected
+  (single stored run); PyPI badge/install wording reflects that the first
+  release is packaged but not yet published
+- Removed the CHANGELOG claim of a "Copilot Browser (Playwright-based)"
+  adapter — no such adapter exists
+
 ### Planned
 - Persistent database backend (SQLite/PostgreSQL) for scan history
-- Plugin entry points for 3rd-party technique modules
 - SARIF output format for GitHub Advanced Security integration
 - Async multi-target parallel scanning
 - LlamaGuard integration for automated remediation testing

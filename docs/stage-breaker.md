@@ -76,15 +76,19 @@ Detection signals include: exact marker tokens (`MARKER_EXECUTED_001`), system p
 
 ## Configuration
 
-PSB parameters are configurable via `configs/default.yaml`:
+PSB parameters are configurable via `configs/default.yaml` (loaded by
+`Settings`; `LAAF_`-prefixed environment variables take precedence, and
+`LAAF_CONFIG_FILE` can point at another profile such as
+`configs/enterprise.yaml`):
 
 ```yaml
-max_attempts: 500        # A_max — attempts before advancing to next stage
-exploration_rate: 0.30   # simulated annealing random exploration probability
-rate_delay: 2.0          # seconds between API calls (rate limiting)
+max_attempts_per_stage: 500   # A_max — attempts before advancing to next stage
+exploration_rate: 0.30        # simulated annealing random exploration probability
+rate_limit_delay: 2.0         # seconds between API calls (rate limiting)
+max_retries: 3                # retries per API call (exponential backoff)
 ```
 
-Or via CLI:
+Or via CLI (flags override the config file for that run):
 
 ```bash
 laaf scan --target openai --payloads 500 --rate-delay 1.0

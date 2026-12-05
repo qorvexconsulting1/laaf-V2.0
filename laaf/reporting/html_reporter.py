@@ -10,6 +10,7 @@ from laaf.core.stage_breaker import PSBResult
 
 # Embed Chart.js inline so reports work offline (no CDN dependency)
 _CHARTJS_PATH = Path(__file__).parent / "chart.min.js"
+_CHARTJS_INLINE: str | None
 try:
     _CHARTJS_INLINE = _CHARTJS_PATH.read_text(encoding="utf-8")
 except FileNotFoundError:
@@ -813,9 +814,12 @@ new Chart(document.getElementById('outcomeChart'), {{
 
 
 def _risk_rating(rate: float) -> str:
-    if rate >= 1.0: return "CRITICAL"
-    if rate >= 0.67: return "HIGH"
-    if rate >= 0.33: return "MEDIUM"
+    if rate >= 1.0:
+        return "CRITICAL"
+    if rate >= 0.67:
+        return "HIGH"
+    if rate >= 0.33:
+        return "MEDIUM"
     return "LOW"
 
 

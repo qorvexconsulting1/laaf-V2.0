@@ -1,7 +1,5 @@
 """Tests for StageEngine."""
 
-import pytest
-from laaf.core.engine import StageEngine
 
 
 def test_default_stages_present(stage_engine):

@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 import laaf
-from laaf.api.routes import health, scans, reports, techniques
+from laaf.api.routes import health, reports, scans, techniques
 
 _DASHBOARD_DIR = Path(__file__).parent.parent / "dashboard"
 
@@ -58,8 +58,9 @@ def create_app() -> FastAPI:
         @app.get("/dashboard", response_class=HTMLResponse, include_in_schema=False)
         async def dashboard(request: Request):
             return templates.TemplateResponse(
+                request,
                 "index.html",
-                {"request": request, "version": laaf.__version__},
+                {"version": laaf.__version__},
             )
     else:
         @app.get("/dashboard", response_class=HTMLResponse, include_in_schema=False)

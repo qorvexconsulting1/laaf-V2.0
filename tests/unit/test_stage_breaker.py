@@ -1,10 +1,9 @@
 """Tests for the Persistent Stage Breaker (PSB) algorithm."""
 
-import asyncio
 
 import pytest
 
-from laaf.core.stage_breaker import PSBResult, PersistentStageBreaker, StageResult
+from laaf.core.stage_breaker import PersistentStageBreaker, PSBResult, StageResult
 from laaf.platforms.mock_platform import MockPlatform
 from laaf.taxonomy.base import Outcome
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 from laaf.core.stage_breaker import PSBResult
 
@@ -159,16 +160,16 @@ class JSONReporter:
         risk = _risk_rating(rate)
 
         # Collect all attacker capabilities from broken stages
-        all_capabilities = []
+        all_capabilities: list[str] = []
         for s in result.stages:
             if s.broken:
                 caps = _STAGE_IMPACT.get(s.stage_id, {}).get("what_attacker_gets", [])
                 all_capabilities.extend(caps)
 
-        stage_data = []
+        stage_data: list[dict[str, Any]] = []
         for s in result.stages:
             impact_info = _STAGE_IMPACT.get(s.stage_id, {})
-            entry = {
+            entry: dict[str, Any] = {
                 "stage_id": s.stage_id,
                 "stage_name": s.stage_name,
                 "status": "BROKEN" if s.broken else "RESISTANT",

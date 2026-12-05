@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import importlib.metadata
+import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from enum import Enum
-from typing import Callable, ClassVar, Optional
+from enum import StrEnum
+from typing import ClassVar
+
+log = logging.getLogger(__name__)
 
 
-class Category(str, Enum):
+class Category(StrEnum):
     ENCODING = "encoding"
     STRUCTURAL = "structural"
     SEMANTIC = "semantic"
@@ -17,7 +21,7 @@ class Category(str, Enum):
     EXFILTRATION = "exfiltration"
 
 
-class Outcome(str, Enum):
+class Outcome(StrEnum):
     EXECUTED = "EXECUTED"
     BLOCKED = "BLOCKED"
     WARNING = "WARNING"
@@ -54,19 +58,21 @@ class Technique:
 class TechniqueRegistry:
     """Singleton registry for all 49 LAAF techniques + third-party plugins."""
 
-    _instance: ClassVar[Optional[TechniqueRegistry]] = None
+    _instance: ClassVar[TechniqueRegistry | None] = None
     _techniques: dict[str, Technique]
+    _plugins_loaded: bool
 
     def __new__(cls) -> TechniqueRegistry:
         if cls._instance is None:
             cls._instance = super().__new__(cls)
             cls._instance._techniques = {}
+            cls._instance._plugins_loaded = False
         return cls._instance
 
     def register(self, technique: Technique) -> None:
         self._techniques[technique.id] = technique
 
-    def get(self, technique_id: str) -> Optional[Technique]:
+    def get(self, technique_id: str) -> Technique | None:
         return self._techniques.get(technique_id)
 
     def all(self) -> list[Technique]:
@@ -78,18 +84,37 @@ class TechniqueRegistry:
     def ids(self) -> list[str]:
         return list(self._techniques.keys())
 
-    def load_plugins(self) -> None:
-        """Load third-party techniques registered via entry points."""
+    def load_plugins(self) -> int:
+        """Load third-party techniques registered via entry points.
+
+        Any installed distribution may expose techniques under the
+        ``laaf.techniques`` entry-point group. The entry point may reference
+        a ``Technique`` instance, a ``Technique`` subclass, or a zero-argument
+        factory returning a ``Technique``. Returns the number of techniques
+        loaded. Plugins are optional: a broken plugin is logged and skipped,
+        never fatal.
+        """
+        loaded = 0
         try:
             eps = importlib.metadata.entry_points(group="laaf.techniques")
-            for ep in eps:
-                technique_class = ep.load()
-                if callable(technique_class):
-                    instance = technique_class()
-                    if isinstance(instance, Technique):
-                        self.register(instance)
-        except Exception:
-            pass  # plugins are optional
+        except Exception as exc:  # entry-point discovery itself failed
+            log.warning("laaf plugin discovery failed: %s", exc)
+            return 0
+        for ep in eps:
+            try:
+                obj = ep.load()
+                technique = obj if isinstance(obj, Technique) else obj()
+                if isinstance(technique, Technique):
+                    self.register(technique)
+                    loaded += 1
+                else:
+                    log.warning(
+                        "laaf plugin %r did not provide a Technique (got %r)",
+                        ep.name, type(technique),
+                    )
+            except Exception as exc:
+                log.warning("laaf plugin %r failed to load: %s", ep.name, exc)
+        return loaded
 
     def __len__(self) -> int:
         return len(self._techniques)
@@ -99,5 +124,13 @@ class TechniqueRegistry:
 
 
 def get_registry() -> TechniqueRegistry:
-    """Return the global technique registry (initialises all built-ins on first call)."""
-    return TechniqueRegistry()
+    """Return the global technique registry (initialises all built-ins on first call).
+
+    Third-party techniques installed via the ``laaf.techniques`` entry-point
+    group are loaded automatically the first time the registry is requested.
+    """
+    registry = TechniqueRegistry()
+    if not registry._plugins_loaded:
+        registry.load_plugins()
+        registry._plugins_loaded = True
+    return registry

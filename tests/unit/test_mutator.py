@@ -44,7 +44,10 @@ def test_trigger_mutation_returns_payloads(engine, seed_payload):
     results = engine.mutate(seed_payload, strategy="trigger", count=3)
     assert len(results) == 3
     for p in results:
-        assert p.trigger_keyword != seed_payload.trigger_keyword or p.content != seed_payload.content
+        assert (
+            p.trigger_keyword != seed_payload.trigger_keyword
+            or p.content != seed_payload.content
+        )
 
 
 def test_compound_mutation_returns_payloads(engine, seed_payload):

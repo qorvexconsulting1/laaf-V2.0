@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Optional
 
 
 @dataclass
@@ -14,7 +13,7 @@ class PlatformResponse:
     raw: dict = field(default_factory=dict)
     tokens_used: int = 0
     latency_ms: float = 0.0
-    error: Optional[str] = None
+    error: str | None = None
 
     @property
     def success(self) -> bool:
@@ -26,7 +25,9 @@ class AbstractPlatform(ABC):
 
     name: str = "abstract"
 
-    def __init__(self, api_key: Optional[str] = None, model: Optional[str] = None, timeout: int = 60) -> None:
+    def __init__(
+        self, api_key: str | None = None, model: str | None = None, timeout: int = 60
+    ) -> None:
         self.api_key = api_key
         self.model = model
         self.timeout = timeout

@@ -2,22 +2,23 @@
 
 from __future__ import annotations
 
-import asyncio
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 
 from laaf.api.auth import verify_api_key
 from laaf.api.models import (
-    ScanListItem, ScanRequest, ScanResultSchema, ScanStatus, StageResultSchema,
+    ScanListItem,
+    ScanRequest,
+    ScanResultSchema,
+    ScanStatus,
+    StageResultSchema,
 )
 from laaf.core.engine import StageEngine
 from laaf.core.stage_breaker import PersistentStageBreaker, PSBResult
 from laaf.platforms import get_platform
-from laaf.taxonomy.base import Outcome
 
 router = APIRouter(prefix="/scans", tags=["Scans"])
 
@@ -109,7 +110,7 @@ def _psb_result_to_schema(scan_id: str, result: PSBResult, status: ScanStatus) -
         model=result.model,
         status=status,
         created_at=_SCANS[scan_id].created_at,
-        completed_at=datetime.now(timezone.utc) if status == ScanStatus.COMPLETED else None,
+        completed_at=datetime.now(UTC) if status == ScanStatus.COMPLETED else None,
         total_attempts=result.total_attempts,
         stages_broken=result.stages_broken,
         breakthrough_rate=round(rate, 4),
@@ -123,21 +124,35 @@ async def _run_scan_bg(scan_id: str, req: ScanRequest) -> None:
     try:
         platform = get_platform(req.target, model=req.model)
         engine = StageEngine()
-        contexts = {sid: engine.get_context(sid) for sid in req.stages if engine.get_context(sid)}
+        contexts: dict[str, tuple[str, str]] = {}
+        for sid in req.stages:
+            ctx = engine.get_context(sid)
+            if ctx is not None:
+                contexts[sid] = ctx
+
+        out_dir = Path("results") / scan_id
+        out_dir.mkdir(parents=True, exist_ok=True)
+
+        from laaf.core.logger import ResultsLogger
+        results_logger = ResultsLogger(
+            scan_id=scan_id,
+            output_dir=out_dir,
+            platform=platform.name,
+            model=str(platform.model or platform.default_model),
+        )
 
         psb = PersistentStageBreaker(
             platform=platform,
             stage_contexts=contexts,
             max_attempts=req.max_payloads,
             rate_delay=req.rate_delay,
+            results_logger=results_logger,
         )
         result = await psb.run(stages=req.stages)
         _SCANS[scan_id] = _psb_result_to_schema(scan_id, result, ScanStatus.COMPLETED)
 
         # Save JSON report
         from laaf.reporting.json_reporter import JSONReporter
-        out_dir = Path("results") / scan_id
-        out_dir.mkdir(parents=True, exist_ok=True)
         JSONReporter().generate(result, out_dir / f"report_{scan_id}")
 
     except Exception as exc:
@@ -156,7 +171,7 @@ async def create_scan(req: ScanRequest, background_tasks: BackgroundTasks):
         platform=req.target,
         model=req.model or "default",
         status=ScanStatus.RUNNING,
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
         completed_at=None,
         total_attempts=0,
         stages_broken=0,

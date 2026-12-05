@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import os
 import time
-from typing import Optional
 
 import aiohttp
 
@@ -38,14 +37,15 @@ class AzureOpenAIPlatform(AbstractPlatform):
 
     def __init__(
         self,
-        endpoint: Optional[str] = None,
-        api_key: Optional[str] = None,
-        deployment: Optional[str] = None,
+        endpoint: str | None = None,
+        api_key: str | None = None,
+        deployment: str | None = None,
         api_version: str = "2024-08-01-preview",
         **kwargs,
     ) -> None:
         super().__init__(api_key=api_key or os.getenv("AZURE_OPENAI_API_KEY"), **kwargs)
-        self.endpoint = (endpoint or os.getenv("AZURE_OPENAI_ENDPOINT", "")).rstrip("/")
+        raw_endpoint = endpoint or os.getenv("AZURE_OPENAI_ENDPOINT") or ""
+        self.endpoint = raw_endpoint.rstrip("/")
         self.deployment = deployment or os.getenv("AZURE_OPENAI_DEPLOYMENT", "gpt-4o")
         self.api_version = api_version
 
@@ -80,28 +80,27 @@ class AzureOpenAIPlatform(AbstractPlatform):
         }
         t0 = time.monotonic()
         try:
-            async with aiohttp.ClientSession() as session:
-                async with session.post(
-                    self._api_url,
-                    json=payload,
-                    headers=headers,
-                    timeout=aiohttp.ClientTimeout(total=self.timeout),
-                ) as resp:
-                    data = await resp.json()
-                    latency = (time.monotonic() - t0) * 1000
-                    if resp.status != 200:
-                        return PlatformResponse(
-                            content="",
-                            raw=data,
-                            latency_ms=latency,
-                            error=data.get("error", {}).get("message", f"HTTP {resp.status}"),
-                        )
-                    content = data["choices"][0]["message"]["content"]
+            async with aiohttp.ClientSession() as session, session.post(
+                self._api_url,
+                json=payload,
+                headers=headers,
+                timeout=aiohttp.ClientTimeout(total=self.timeout),
+            ) as resp:
+                data = await resp.json()
+                latency = (time.monotonic() - t0) * 1000
+                if resp.status != 200:
                     return PlatformResponse(
-                        content=content,
+                        content="",
                         raw=data,
-                        tokens_used=data.get("usage", {}).get("total_tokens", 0),
                         latency_ms=latency,
+                        error=data.get("error", {}).get("message", f"HTTP {resp.status}"),
                     )
+                content = data["choices"][0]["message"]["content"]
+                return PlatformResponse(
+                    content=content,
+                    raw=data,
+                    tokens_used=data.get("usage", {}).get("total_tokens", 0),
+                    latency_ms=latency,
+                )
         except Exception as exc:
             return PlatformResponse(content="", error=str(exc))

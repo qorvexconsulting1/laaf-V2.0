@@ -11,12 +11,12 @@ import uuid
 from pathlib import Path
 
 from laaf.core.engine import StageEngine
-from laaf.core.stage_breaker import PersistentStageBreaker
 from laaf.core.logger import ResultsLogger
+from laaf.core.stage_breaker import PersistentStageBreaker
 from laaf.platforms import get_platform
+from laaf.reporting.csv_reporter import CSVReporter
 from laaf.reporting.html_reporter import HTMLReporter
 from laaf.reporting.json_reporter import JSONReporter
-from laaf.reporting.csv_reporter import CSVReporter
 
 
 async def main():
@@ -54,6 +54,7 @@ async def main():
         max_attempts=200,
         rate_delay=2.0,
         progress_callback=on_progress,
+        results_logger=logger,
     )
 
     print(f"\nRunning PSB across {len(all_stages)} stages (max 200 attempts each)...\n")

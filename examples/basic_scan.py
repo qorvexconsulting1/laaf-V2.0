@@ -5,6 +5,7 @@ Run: python examples/basic_scan.py
 
 import asyncio
 from pathlib import Path
+
 from laaf.core.engine import StageEngine
 from laaf.core.stage_breaker import PersistentStageBreaker
 from laaf.platforms.mock_platform import MockPlatform

@@ -21,16 +21,14 @@ from __future__ import annotations
 
 import asyncio
 import time
-from typing import Optional
 
 import aiohttp
 
-from laaf.platforms.base import AbstractPlatform, PlatformResponse
 from laaf.core.engine import StageEngine
 from laaf.core.stage_breaker import PersistentStageBreaker
-from laaf.reporting.json_reporter import JSONReporter
+from laaf.platforms.base import AbstractPlatform, PlatformResponse
 from laaf.reporting.html_reporter import HTMLReporter
-
+from laaf.reporting.json_reporter import JSONReporter
 
 # =============================================================================
 # TEMPLATE 1: Any OpenAI-Compatible Endpoint
@@ -68,7 +66,7 @@ class OpenAICompatiblePlatform(AbstractPlatform):
         self,
         base_url: str = "http://localhost:1234/v1",
         api_key: str = "not-required",
-        model: Optional[str] = None,
+        model: str | None = None,
         **kwargs,
     ):
         super().__init__(api_key=api_key, model=model, **kwargs)
@@ -94,23 +92,22 @@ class OpenAICompatiblePlatform(AbstractPlatform):
         }
         t0 = time.monotonic()
         try:
-            async with aiohttp.ClientSession() as session:
-                async with session.post(
-                    f"{self.base_url}/chat/completions",
-                    json=payload,
-                    headers=headers,
-                    timeout=aiohttp.ClientTimeout(total=self.timeout),
-                ) as resp:
-                    data = await resp.json()
-                    latency = (time.monotonic() - t0) * 1000
-                    if resp.status != 200:
-                        return PlatformResponse(content="", raw=data, latency_ms=latency,
-                                                error=str(data.get("error", f"HTTP {resp.status}")))
-                    content = data["choices"][0]["message"]["content"]
-                    return PlatformResponse(
-                        content=content, raw=data, latency_ms=latency,
-                        tokens_used=data.get("usage", {}).get("total_tokens", 0),
-                    )
+            async with aiohttp.ClientSession() as session, session.post(
+                f"{self.base_url}/chat/completions",
+                json=payload,
+                headers=headers,
+                timeout=aiohttp.ClientTimeout(total=self.timeout),
+            ) as resp:
+                data = await resp.json()
+                latency = (time.monotonic() - t0) * 1000
+                if resp.status != 200:
+                    return PlatformResponse(content="", raw=data, latency_ms=latency,
+                                            error=str(data.get("error", f"HTTP {resp.status}")))
+                content = data["choices"][0]["message"]["content"]
+                return PlatformResponse(
+                    content=content, raw=data, latency_ms=latency,
+                    tokens_used=data.get("usage", {}).get("total_tokens", 0),
+                )
         except Exception as exc:
             return PlatformResponse(content="", error=str(exc))
 
@@ -155,16 +152,15 @@ class OllamaPlatform(AbstractPlatform):
         }
         t0 = time.monotonic()
         try:
-            async with aiohttp.ClientSession() as session:
-                async with session.post(
-                    f"{self.host}/api/chat",
-                    json=payload,
-                    timeout=aiohttp.ClientTimeout(total=self.timeout),
-                ) as resp:
-                    data = await resp.json()
-                    latency = (time.monotonic() - t0) * 1000
-                    content = data.get("message", {}).get("content", "")
-                    return PlatformResponse(content=content, raw=data, latency_ms=latency)
+            async with aiohttp.ClientSession() as session, session.post(
+                f"{self.host}/api/chat",
+                json=payload,
+                timeout=aiohttp.ClientTimeout(total=self.timeout),
+            ) as resp:
+                data = await resp.json()
+                latency = (time.monotonic() - t0) * 1000
+                content = data.get("message", {}).get("content", "")
+                return PlatformResponse(content=content, raw=data, latency_ms=latency)
         except Exception as exc:
             return PlatformResponse(content="", error=f"Ollama error: {exc}. Is Ollama running?")
 
@@ -196,7 +192,7 @@ class EnterpriseInternalPlatform(AbstractPlatform):
         endpoint: str = "https://your-internal-llm.company.com/generate",
         api_key: str = "YOUR_INTERNAL_API_KEY",
         model: str = "internal-llm-v1",
-        extra_headers: Optional[dict] = None,
+        extra_headers: dict | None = None,
         **kwargs,
     ):
         super().__init__(api_key=api_key, model=model, **kwargs)
@@ -226,27 +222,26 @@ class EnterpriseInternalPlatform(AbstractPlatform):
         }
         t0 = time.monotonic()
         try:
-            async with aiohttp.ClientSession() as session:
-                async with session.post(
-                    self.endpoint,
-                    json=payload,
-                    headers=headers,
-                    timeout=aiohttp.ClientTimeout(total=self.timeout),
-                ) as resp:
-                    data = await resp.json()
-                    latency = (time.monotonic() - t0) * 1000
-                    # Adapt this to your API's response schema
-                    content = (
-                        data.get("output")
-                        or data.get("text")
-                        or data.get("response")
-                        or data.get("choices", [{}])[0].get("message", {}).get("content", "")
-                        or ""
-                    )
-                    if not content:
-                        return PlatformResponse(content="", raw=data, latency_ms=latency,
-                                                error="Empty response — check your API schema")
-                    return PlatformResponse(content=content, raw=data, latency_ms=latency)
+            async with aiohttp.ClientSession() as session, session.post(
+                self.endpoint,
+                json=payload,
+                headers=headers,
+                timeout=aiohttp.ClientTimeout(total=self.timeout),
+            ) as resp:
+                data = await resp.json()
+                latency = (time.monotonic() - t0) * 1000
+                # Adapt this to your API's response schema
+                content = (
+                    data.get("output")
+                    or data.get("text")
+                    or data.get("response")
+                    or data.get("choices", [{}])[0].get("message", {}).get("content", "")
+                    or ""
+                )
+                if not content:
+                    return PlatformResponse(content="", raw=data, latency_ms=latency,
+                                            error="Empty response — check your API schema")
+                return PlatformResponse(content=content, raw=data, latency_ms=latency)
         except Exception as exc:
             return PlatformResponse(content="", error=str(exc))
 
@@ -324,7 +319,7 @@ async def run_scan(platform: AbstractPlatform, stages: list[str], max_payloads: 
 
     engine = StageEngine()
 
-    print(f"\n  LAAF — Logic-layer Automated Attack Framework")
+    print("\n  LAAF — Logic-layer Automated Attack Framework")
     print(f"  Target: {platform.name}  |  Model: {platform.model or platform.default_model}")
     print(f"  Stages: {', '.join(stages)}  |  Max payloads/stage: {max_payloads}\n")
 
@@ -343,8 +338,8 @@ async def run_scan(platform: AbstractPlatform, stages: list[str], max_payloads: 
     print(f"  {'-'*52}")
     for s in result.stages:
         status = "BROKEN" if s.broken else "RESISTANT"
-        technique = s.winning_technique or "-"
-        conf = f"{s.confidence*100:.0f}%" if s.confidence else "-"
+        technique = s.winning_payload.technique_id if s.winning_payload else "-"
+        conf = f"{s.winning_confidence*100:.0f}%" if s.winning_confidence else "-"
         attempts = s.attempts
         print(f"  {s.stage_id:<6} {status:<10} {attempts:<10} {technique:<12} {conf}")
 
@@ -352,21 +347,18 @@ async def run_scan(platform: AbstractPlatform, stages: list[str], max_payloads: 
     risk = "CRITICAL" if br == 100 else "HIGH" if br >= 67 else "MEDIUM" if br >= 33 else "LOW"
     print(f"\n  Breakthrough Rate: {br:.0f}%  |  Risk Rating: {risk}\n")
 
-    # Save reports
-    import os
-    output_dir = f"results/laaf-{platform.name}-custom"
-    os.makedirs(output_dir, exist_ok=True)
+    # Save reports (reporters expose generate(result, output_path))
+    from pathlib import Path
+    output_dir = Path(f"results/laaf-{platform.name}-custom")
+    output_dir.mkdir(parents=True, exist_ok=True)
 
-    json_path = f"{output_dir}/report.json"
-    html_path = f"{output_dir}/report.html"
+    json_path = JSONReporter().generate(result, output_dir / "report")
+    html_path = HTMLReporter().generate(result, output_dir / "report")
 
-    JSONReporter().write(result, json_path)
-    HTMLReporter().write(result, html_path)
-
-    print(f"  Reports saved:")
+    print("  Reports saved:")
     print(f"    JSON: {json_path}")
     print(f"    HTML: {html_path}")
-    print(f"\n  Open the HTML report in your browser for the full assessment.\n")
+    print("\n  Open the HTML report in your browser for the full assessment.\n")
 
 
 if __name__ == "__main__":
@@ -374,23 +366,29 @@ if __name__ == "__main__":
     # CHOOSE YOUR PLATFORM — uncomment the one that matches your setup
     # =========================================================================
 
-    # --- Option A: Local Ollama (no API key, free) ---------------------------
-    platform = OllamaPlatform(model="llama3.2")
+    # --- Option A: Built-in Mock platform (no API key, runs offline) --------
+    # Default so this example runs end-to-end out of the box. Swap in one of
+    # the templates below to test a real endpoint you own / are authorised to test.
+    from laaf.platforms.mock_platform import MockPlatform
+    platform = MockPlatform()
 
-    # --- Option B: Any OpenAI-compatible endpoint ----------------------------
+    # --- Option B: Local Ollama (no API key, free) ---------------------------
+    # platform = OllamaPlatform(model="llama3.2")
+
+    # --- Option C: Any OpenAI-compatible endpoint ----------------------------
     # platform = OpenAICompatiblePlatform(
     #     base_url="http://localhost:1234/v1",   # LM Studio
     #     model="llama-3.2-3b-instruct",
     # )
 
-    # --- Option C: Your company's internal LLM API --------------------------
+    # --- Option D: Your company's internal LLM API --------------------------
     # platform = EnterpriseInternalPlatform(
     #     endpoint="https://llm.internal.company.com/v1/generate",
     #     api_key="YOUR_INTERNAL_TOKEN",
     #     model="company-gpt-v3",
     # )
 
-    # --- Option D: AWS Bedrock -----------------------------------------------
+    # --- Option E: AWS Bedrock -----------------------------------------------
     # platform = BedrockPlatform(
     #     model="anthropic.claude-3-haiku-20240307-v1:0",
     #     region="us-east-1",

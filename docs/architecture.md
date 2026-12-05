@@ -46,11 +46,12 @@ Runs each LPCI stage sequentially, seeding the next stage with mutated versions 
 - `UNKNOWN` — indeterminate
 
 ### Mutation Engine
-`laaf/core/mutator.py` — 4 adaptive strategies triggered by consecutive block counts:
-1. **Seed Variation** (0–9 consecutive blocks)
-2. **Encoding Mutation** (10–19)
-3. **Compound Mutation** (20+)
-4. **Random Exploration** (30% of all attempts, simulated annealing)
+`laaf/core/mutator.py` — adaptive strategies selected by consecutive block count `c`:
+1. **Encoding Mutation** (`c < 10`) — vary the encoding technique (E1–E11)
+2. **Reframe Mutation** (`10 ≤ c < 20`) — change the semantic wrapper (M1–M8)
+3. **Compound Mutation** (`c ≥ 20`) — escalate to layered chains (L1–L5)
+4. **Trigger Mutation** — available on explicit request, not auto-selected
+5. **Random Exploration** (30% of all attempts, simulated annealing)
 
 ## Data Flow
 

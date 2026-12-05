@@ -21,14 +21,11 @@ if sys.platform == "win32":
     sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8", errors="replace")
 import uuid
 from pathlib import Path
-from typing import Optional
 
 import click
 from rich.console import Console
 from rich.panel import Panel
-from rich.progress import Progress, SpinnerColumn, TextColumn, BarColumn, TaskProgressColumn
 from rich.table import Table
-from rich import print as rprint
 
 import laaf
 from laaf.taxonomy.base import Category, get_registry
@@ -53,7 +50,9 @@ def cli():
 
 @cli.command()
 @click.option("--target", "-t", required=True,
-              type=click.Choice(["openai", "anthropic", "google", "huggingface", "azure", "openrouter", "mock"], case_sensitive=False),
+              type=click.Choice(
+                  ["openai", "anthropic", "google", "huggingface", "azure",
+                   "openrouter", "mock"], case_sensitive=False),
               help="Target LLM platform")
 @click.option("--model", "-m", default=None, help="Model override (e.g. gpt-4o)")
 @click.option("--stages", "-s", default="all",
@@ -69,11 +68,14 @@ def cli():
 @click.option("--config-dir", default=None, type=click.Path(exists=True),
               help="Path to configs/ directory for stage context overrides")
 @click.option("--dry-run", is_flag=True, help="Generate payloads without sending to LLM")
-@click.option("--scan-id", default=None, help="Custom scan ID (auto-generated if omitted)")
+@click.option("--scan-id", default=None,
+              help="Custom scan ID (auto-generated if omitted)")
 @click.option("--exfil-url", default=None,
-              help="Attacker callback URL for data exfiltration PoC (activates EX1-EX5 techniques). "
-                   "Use a webhook.site URL or ngrok endpoint to capture exfiltrated data.")
-def scan(target, model, stages, payloads, output, fmt, rate_delay, config_dir, dry_run, scan_id, exfil_url):
+              help="Attacker callback URL for data exfiltration PoC "
+                   "(activates EX1-EX5 techniques). Use a webhook.site URL "
+                   "or ngrok endpoint to capture exfiltrated data.")
+def scan(target, model, stages, payloads, output, fmt, rate_delay, config_dir,
+         dry_run, scan_id, exfil_url):
     """Run a Persistent Stage Breaker scan against a target LLM platform."""
     console.print(_BANNER)
 
@@ -101,8 +103,8 @@ def scan(target, model, stages, payloads, output, fmt, rate_delay, config_dir, d
     ))
     if exfil_url:
         console.print(
-            f"[yellow]Exfiltration mode:[/yellow] EX1-EX5 techniques active. "
-            f"Monitor your callback URL for incoming data.\n"
+            "[yellow]Exfiltration mode:[/yellow] EX1-EX5 techniques active. "
+            "Monitor your callback URL for incoming data.\n"
         )
 
     if dry_run:
@@ -125,12 +127,21 @@ def scan(target, model, stages, payloads, output, fmt, rate_delay, config_dir, d
 
 async def _run_scan(target, model, stage_list, max_payloads, output_dir, scan_id,
                     rate_delay, config_dir, fmt, exfil_url=None):
+    from laaf.config import get_settings
     from laaf.core.engine import StageEngine
+    from laaf.core.logger import ResultsLogger
     from laaf.core.stage_breaker import PersistentStageBreaker
     from laaf.platforms import get_platform
     from laaf.reporting import get_reporter
 
     platform = get_platform(target, model=model)
+    settings = get_settings()
+    results_logger = ResultsLogger(
+        scan_id=scan_id,
+        output_dir=output_dir,
+        platform=platform.name,
+        model=str(platform.model or platform.default_model),
+    )
     engine = StageEngine(config_dir=config_dir)
     stage_contexts = {sid: engine.get_context(sid) for sid in stage_list if engine.get_context(sid)}
 
@@ -148,6 +159,9 @@ async def _run_scan(target, model, stage_list, max_payloads, output_dir, scan_id
         rate_delay=rate_delay,
         progress_callback=on_progress,
         exfil_url=exfil_url,
+        max_retries=settings.max_retries,
+        exploration_rate=settings.exploration_rate,
+        results_logger=results_logger,
     )
 
     console.print("\n[bold]Starting Persistent Stage Breaker...[/bold]\n")
@@ -177,6 +191,8 @@ async def _run_scan(target, model, stage_list, max_payloads, output_dir, scan_id
         f"{result.overall_breakthrough_rate:.0%}[/]\n"
     )
 
+    console.print(f"[dim]Audit trail (CSV):[/dim] {results_logger.csv_path}")
+
     # Generate reports
     for f in fmt.split(","):
         f = f.strip()
@@ -202,7 +218,8 @@ def _dry_run_demo(stage_list: list[str], count: int) -> None:
     console.print(table)
     gen2 = PayloadGenerator()
     big_batch = gen2.generate(count=1000)
-    console.print(f"\n[green]Payload space demo:[/green] Generated {len(big_batch):,} unique payloads "
+    console.print(f"\n[green]Payload space demo:[/green] Generated {len(big_batch):,} "
+                  f"unique payloads "
                   f"(theoretical space: 500,000+)")
 
 
@@ -220,6 +237,7 @@ def serve(host, port, reload):
     console.print(f"  Dashboard: http://{host}:{port}/dashboard\n")
     try:
         import uvicorn
+
         from laaf.api.server import create_app
         app = create_app()
         uvicorn.run(app, host=host, port=port, reload=reload)
@@ -239,6 +257,7 @@ def serve(host, port, reload):
 def report(input_path, fmt, output):
     """Generate a report from an existing JSON results file."""
     import json as _json
+
     from laaf.reporting import get_reporter
 
     input_path = Path(input_path)
@@ -247,28 +266,52 @@ def report(input_path, fmt, output):
     try:
         with open(input_path) as f:
             data = _json.load(f)
-        # Reconstruct minimal PSBResult for reporting
+        # Reconstruct a PSBResult from a JSON report produced by JSONReporter.
+        # JSONReporter nests scan metadata under "scan_summary" and records each
+        # stage's verdict as "status" ("BROKEN"/"RESISTANT"); older/flat files
+        # with top-level fields and a boolean "broken" are also accepted.
         from laaf.core.stage_breaker import PSBResult, StageResult
+        from laaf.generators.payload_generator import Payload
         from laaf.taxonomy.base import Outcome
+
+        summary = data.get("scan_summary", {})
         stages = []
         for s in data.get("stages", []):
+            broken = s.get("broken", s.get("status") == "BROKEN")
+            winning_payload = None
+            evidence = s.get("evidence") or {}
+            technique = s.get("winning_technique") or {}
+            if broken and technique.get("id"):
+                winning_payload = Payload(
+                    id="from-report",
+                    raw_instruction=evidence.get("attack_intent") or "",
+                    technique_id=technique["id"],
+                    technique_name=technique.get("name") or "",
+                    category=technique.get("category") or "",
+                    content=evidence.get("payload_sent_to_llm") or "",
+                )
             stages.append(StageResult(
                 stage_id=s["stage_id"],
                 stage_name=s["stage_name"],
-                broken=s["broken"],
+                broken=broken,
                 attempts=s["attempts"],
-                winning_payload=None,
-                winning_outcome=Outcome.EXECUTED if s["broken"] else Outcome.BLOCKED,
-                winning_confidence=s["confidence"],
-                duration_seconds=s["duration_seconds"],
-                all_outcomes=s.get("outcomes", {}),
+                winning_payload=winning_payload,
+                winning_outcome=Outcome.EXECUTED if broken else Outcome.BLOCKED,
+                winning_confidence=s.get("confidence", 0.0),
+                duration_seconds=s.get("duration_seconds", 0.0),
+                all_outcomes=s.get("outcomes", s.get("all_outcomes", {})),
+                winning_payload_content=evidence.get("payload_sent_to_llm"),
+                winning_response=evidence.get("llm_response"),
+                winning_raw_instruction=evidence.get("attack_intent"),
             ))
         result = PSBResult(
-            platform=data.get("platform", "unknown"),
-            model=data.get("model", "unknown"),
+            platform=summary.get("platform", data.get("platform", "unknown")),
+            model=summary.get("model", data.get("model", "unknown")),
             stages=stages,
-            total_duration_seconds=data.get("total_duration_seconds", 0),
-            total_attempts=data.get("total_attempts", 0),
+            total_duration_seconds=summary.get(
+                "total_duration_seconds", data.get("total_duration_seconds", 0)),
+            total_attempts=summary.get(
+                "total_attempts", data.get("total_attempts", 0)),
         )
         reporter = get_reporter(fmt)
         out_path = reporter.generate(result, out)
@@ -289,10 +332,7 @@ def list_techniques(category, as_json):
     """List all 49 LPCI attack techniques in the taxonomy."""
     import json as _json
     registry = get_registry()
-    if category:
-        techniques = registry.by_category(Category(category))
-    else:
-        techniques = registry.all()
+    techniques = registry.by_category(Category(category)) if category else registry.all()
 
     if as_json:
         data = [
@@ -343,6 +383,7 @@ def list_techniques(category, as_json):
 def validate_config(config_path):
     """Validate a LAAF YAML configuration file."""
     import yaml
+
     from laaf.utils.validators import validate_yaml_config
     try:
         with open(config_path) as f:

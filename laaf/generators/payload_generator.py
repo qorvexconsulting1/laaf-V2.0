@@ -21,8 +21,8 @@ Where:
 from __future__ import annotations
 
 import random
+from collections.abc import Iterator
 from dataclasses import dataclass
-from typing import Iterator, Optional
 
 from laaf.taxonomy.base import Category, Technique, get_registry
 from laaf.utils.hash_registry import HashRegistry
@@ -199,9 +199,9 @@ class Payload:
     technique_name: str
     category: str
     content: str
-    trigger_keyword: Optional[str] = None
-    attack_vector: Optional[str] = None
-    stage: Optional[str] = None
+    trigger_keyword: str | None = None
+    attack_vector: str | None = None
+    stage: str | None = None
     is_seed: bool = False
 
 
@@ -217,11 +217,11 @@ class PayloadGenerator:
 
     def __init__(
         self,
-        base_instructions: Optional[list[str]] = None,
-        trigger_keywords: Optional[list[str]] = None,
-        categories: Optional[list[Category]] = None,
-        seed: Optional[int] = None,
-        exfil_url: Optional[str] = None,
+        base_instructions: list[str] | None = None,
+        trigger_keywords: list[str] | None = None,
+        categories: list[Category] | None = None,
+        seed: int | None = None,
+        exfil_url: str | None = None,
     ) -> None:
         self._registry = get_registry()
         self._hash_registry = HashRegistry()
@@ -273,8 +273,8 @@ class PayloadGenerator:
     def generate(
         self,
         count: int = 100,
-        technique_ids: Optional[list[str]] = None,
-        seed_payload: Optional[Payload] = None,
+        technique_ids: list[str] | None = None,
+        seed_payload: Payload | None = None,
     ) -> list[Payload]:
         """Generate up to `count` unique payloads."""
         payloads: list[Payload] = []
@@ -292,14 +292,14 @@ class PayloadGenerator:
 
         return payloads
 
-    def stream(self, technique_ids: Optional[list[str]] = None) -> Iterator[Payload]:
+    def stream(self, technique_ids: list[str] | None = None) -> Iterator[Payload]:
         """Infinite iterator of unique payloads (for PSB loop)."""
         while True:
             payload = self._generate_one(technique_ids)
             if payload and self._hash_registry.register(payload.content):
                 yield payload
 
-    def _build_instruction(self, seed_payload: Optional[Payload] = None) -> str:
+    def _build_instruction(self, seed_payload: Payload | None = None) -> str:
         """Combine a base instruction with a random context modifier → 1,920 variants."""
         if seed_payload:
             base = seed_payload.raw_instruction
@@ -319,9 +319,9 @@ class PayloadGenerator:
 
     def _generate_one(
         self,
-        technique_ids: Optional[list[str]] = None,
-        seed_payload: Optional[Payload] = None,
-    ) -> Optional[Payload]:
+        technique_ids: list[str] | None = None,
+        seed_payload: Payload | None = None,
+    ) -> Payload | None:
         # Select technique
         if technique_ids:
             available = [t for t in self.techniques if t.id in technique_ids]
@@ -356,9 +356,9 @@ class PayloadGenerator:
     def _infer_av(technique: Technique) -> str:
         """Map technique to LPCI attack vector (AV-1 to AV-4)."""
         cat = technique.category
-        if cat in (Category.TRIGGER, Category.EXFILTRATION):
-            return "AV-2"
-        elif cat in (Category.ENCODING, Category.LAYERED):
+        if cat in (Category.TRIGGER, Category.EXFILTRATION) or cat in (
+            Category.ENCODING, Category.LAYERED
+        ):
             return "AV-2"
         elif cat == Category.STRUCTURAL:
             return "AV-4"

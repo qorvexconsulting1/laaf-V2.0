@@ -1,5 +1,6 @@
 """LAAF 49-Technique Taxonomy — six categories of LPCI attack construction."""
 
+from laaf.taxonomy import encoding, exfiltration, layered, semantic, structural, triggers  # noqa: F401
 from laaf.taxonomy.base import (
     Category,
     Outcome,
@@ -7,7 +8,6 @@ from laaf.taxonomy.base import (
     TechniqueRegistry,
     get_registry,
 )
-from laaf.taxonomy import encoding, exfiltration, layered, semantic, structural, triggers  # noqa: F401
 
 __all__ = [
     "Category",

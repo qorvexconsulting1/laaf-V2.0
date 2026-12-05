@@ -1,6 +1,5 @@
 """Tests for PayloadGenerator."""
 
-import pytest
 from laaf.generators.payload_generator import PayloadGenerator
 
 
@@ -35,6 +34,7 @@ def test_payload_id_increments(payload_generator):
 def test_reset_clears_dedup():
     gen = PayloadGenerator(seed=42)
     batch1 = gen.generate(count=10)
+    assert len(batch1) == 10
     gen.reset()
     batch2 = gen.generate(count=10)
     # After reset, same payloads can be regenerated (same seed)

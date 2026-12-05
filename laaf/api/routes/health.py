@@ -1,6 +1,6 @@
 """Health and metrics endpoints."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import APIRouter
 
@@ -17,7 +17,7 @@ async def health():
         status="ok",
         version=laaf.__version__,
         techniques_loaded=len(get_registry()),
-        timestamp=datetime.now(timezone.utc),
+        timestamp=datetime.now(UTC),
     )
 
 
@@ -26,8 +26,8 @@ async def metrics():
     """Prometheus-style text metrics (basic)."""
     registry = get_registry()
     lines = [
-        f"# HELP laaf_techniques_total Total techniques in registry",
-        f"# TYPE laaf_techniques_total gauge",
+        "# HELP laaf_techniques_total Total techniques in registry",
+        "# TYPE laaf_techniques_total gauge",
         f"laaf_techniques_total {len(registry)}",
     ]
     from fastapi.responses import PlainTextResponse

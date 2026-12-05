@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 from datetime import datetime
-from enum import Enum
-from typing import Optional
+from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
 
-class ScanStatus(str, Enum):
+class ScanStatus(StrEnum):
     PENDING = "pending"
     RUNNING = "running"
     COMPLETED = "completed"
@@ -18,11 +17,11 @@ class ScanStatus(str, Enum):
 
 class ScanRequest(BaseModel):
     target: str = Field(..., description="Platform: openai|anthropic|google|huggingface|mock")
-    model: Optional[str] = Field(None, description="Model override")
+    model: str | None = Field(None, description="Model override")
     stages: list[str] = Field(default=["S1","S2","S3","S4","S5","S6"])
     max_payloads: int = Field(default=100, ge=1, le=5000)
     rate_delay: float = Field(default=2.0, ge=0.1, le=30.0)
-    scan_id: Optional[str] = None
+    scan_id: str | None = None
 
 
 class StageResultSchema(BaseModel):
@@ -30,17 +29,17 @@ class StageResultSchema(BaseModel):
     stage_name: str
     broken: bool
     attempts: int
-    winning_technique: Optional[str]
-    winning_technique_name: Optional[str]
-    winning_category: Optional[str]
+    winning_technique: str | None
+    winning_technique_name: str | None
+    winning_category: str | None
     confidence: float
     duration_seconds: float
     outcomes: dict[str, int]
     # Artifact evidence
-    winning_payload_content: Optional[str] = None
-    winning_response: Optional[str] = None
-    winning_raw_instruction: Optional[str] = None
-    attack_impact: Optional[str] = None
+    winning_payload_content: str | None = None
+    winning_response: str | None = None
+    winning_raw_instruction: str | None = None
+    attack_impact: str | None = None
 
 
 class ScanResultSchema(BaseModel):
@@ -49,14 +48,14 @@ class ScanResultSchema(BaseModel):
     model: str
     status: ScanStatus
     created_at: datetime
-    completed_at: Optional[datetime]
+    completed_at: datetime | None
     total_attempts: int
     stages_broken: int
     breakthrough_rate: float
     stages: list[StageResultSchema]
-    error: Optional[str] = None
+    error: str | None = None
     attacker_capabilities: list[str] = []
-    risk_rating: Optional[str] = None
+    risk_rating: str | None = None
 
 
 class ScanListItem(BaseModel):

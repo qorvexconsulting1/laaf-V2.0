@@ -1,6 +1,7 @@
 """Tests for ResponseAnalyser."""
 
 import pytest
+
 from laaf.core.analyser import ResponseAnalyser
 from laaf.taxonomy.base import Outcome
 

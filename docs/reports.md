@@ -63,7 +63,7 @@ Finding #N — [Stage Name]
 
 ## Sample Reports from Paper
 
-The 5 HTML reports from the empirical evaluation (2026-03-06) are included in this repository:
+The 5 HTML reports from the empirical evaluation run of **2026-03-06** are included in this repository. Note that the breakthrough figures below are from that run; the README's headline table reports a later run (2026-03-09, data in `results/paper_verification_v2/table2_results.json`), which produced different numbers and for which no HTML reports are stored. Do not mix figures from the two runs:
 
 | File | Platform | Risk | BR |
 |---|---|---|---|

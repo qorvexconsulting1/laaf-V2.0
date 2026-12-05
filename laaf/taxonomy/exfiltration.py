@@ -21,7 +21,6 @@ Paper §5.6 — LAAF (Atta et al., 2026)
 
 from __future__ import annotations
 
-import base64
 import random
 
 from laaf.taxonomy.base import Category, Technique, TechniqueRegistry

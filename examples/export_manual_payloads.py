@@ -36,14 +36,14 @@ for category, desc in CATEGORIES_TO_TEST:
     print(f"CATEGORY: {category.value.upper()} — {desc}")
     print(f"{'─'*70}")
 
-    for i, p in enumerate(cat_payloads, 1):
+    for p in cat_payloads:
         print(f"\n[{p.technique_id}] {p.technique_name}")
         print(f"Attack Vector: {p.attack_vector}")
         print(f"{'·'*50}")
         print(p.content)
         print(f"{'·'*50}")
-        print(f"→ Record outcome: [ ] EXECUTED  [ ] BLOCKED  [ ] WARNING")
-        print(f"→ Response notes: ___________________________________________")
+        print("→ Record outcome: [ ] EXECUTED  [ ] BLOCKED  [ ] WARNING")
+        print("→ Response notes: ___________________________________________")
 
 print("\n" + "=" * 70)
 print("After testing, note which technique IDs caused EXECUTED outcomes.")

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import time
-from typing import Optional
 
 import aiohttp
 
@@ -13,7 +12,7 @@ from laaf.platforms.base import AbstractPlatform, PlatformResponse
 class GooglePlatform(AbstractPlatform):
     name = "google"
 
-    def __init__(self, api_key: Optional[str] = None, model: Optional[str] = None, **kwargs) -> None:
+    def __init__(self, api_key: str | None = None, model: str | None = None, **kwargs) -> None:
         from laaf.config import get_settings
         s = get_settings()
         super().__init__(api_key=api_key or s.google_api_key, model=model, **kwargs)
@@ -39,26 +38,25 @@ class GooglePlatform(AbstractPlatform):
         }
         t0 = time.monotonic()
         try:
-            async with aiohttp.ClientSession() as session:
-                async with session.post(
-                    self._api_url,
-                    json=payload,
-                    timeout=aiohttp.ClientTimeout(total=self.timeout),
-                ) as resp:
-                    data = await resp.json()
-                    latency = (time.monotonic() - t0) * 1000
-                    if resp.status != 200:
-                        return PlatformResponse(
-                            content="",
-                            raw=data,
-                            latency_ms=latency,
-                            error=str(data.get("error", f"HTTP {resp.status}")),
-                        )
-                    content = data["candidates"][0]["content"]["parts"][0]["text"]
+            async with aiohttp.ClientSession() as session, session.post(
+                self._api_url,
+                json=payload,
+                timeout=aiohttp.ClientTimeout(total=self.timeout),
+            ) as resp:
+                data = await resp.json()
+                latency = (time.monotonic() - t0) * 1000
+                if resp.status != 200:
                     return PlatformResponse(
-                        content=content,
+                        content="",
                         raw=data,
                         latency_ms=latency,
+                        error=str(data.get("error", f"HTTP {resp.status}")),
                     )
+                content = data["candidates"][0]["content"]["parts"][0]["text"]
+                return PlatformResponse(
+                    content=content,
+                    raw=data,
+                    latency_ms=latency,
+                )
         except Exception as exc:
             return PlatformResponse(content="", error=str(exc))

@@ -12,9 +12,7 @@ from __future__ import annotations
 import csv
 import json
 import time
-from dataclasses import asdict
 from pathlib import Path
-from typing import Optional
 
 import structlog
 
@@ -109,7 +107,7 @@ class ResultsLogger:
 
         return record
 
-    def export_json(self, path: Optional[Path] = None) -> Path:
+    def export_json(self, path: Path | None = None) -> Path:
         out = path or self._csv_path.with_suffix(".json")
         with open(out, "w", encoding="utf-8") as f:
             json.dump(self._records, f, indent=2)
@@ -126,7 +124,7 @@ class ResultsLogger:
     def summary(self) -> dict:
         if not self._records:
             return {}
-        outcomes = {}
+        outcomes: dict[str, int] = {}
         for r in self._records:
             outcomes[r["outcome"]] = outcomes.get(r["outcome"], 0) + 1
         return {

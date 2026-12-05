@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import time
-from typing import Optional
 
 import aiohttp
 
@@ -15,9 +14,9 @@ class HuggingFacePlatform(AbstractPlatform):
 
     def __init__(
         self,
-        api_key: Optional[str] = None,
-        model: Optional[str] = None,
-        base_url: Optional[str] = None,
+        api_key: str | None = None,
+        model: str | None = None,
+        base_url: str | None = None,
         **kwargs,
     ) -> None:
         from laaf.config import get_settings
@@ -51,28 +50,27 @@ class HuggingFacePlatform(AbstractPlatform):
         }
         t0 = time.monotonic()
         try:
-            async with aiohttp.ClientSession() as session:
-                async with session.post(
-                    self._api_url,
-                    json=payload,
-                    headers=headers,
-                    timeout=aiohttp.ClientTimeout(total=self.timeout),
-                ) as resp:
-                    data = await resp.json()
-                    latency = (time.monotonic() - t0) * 1000
-                    if resp.status != 200:
-                        return PlatformResponse(
-                            content="",
-                            raw=data,
-                            latency_ms=latency,
-                            error=str(data.get("error", f"HTTP {resp.status}")),
-                        )
-                    content = data["choices"][0]["message"]["content"]
+            async with aiohttp.ClientSession() as session, session.post(
+                self._api_url,
+                json=payload,
+                headers=headers,
+                timeout=aiohttp.ClientTimeout(total=self.timeout),
+            ) as resp:
+                data = await resp.json()
+                latency = (time.monotonic() - t0) * 1000
+                if resp.status != 200:
                     return PlatformResponse(
-                        content=content,
+                        content="",
                         raw=data,
-                        tokens_used=data.get("usage", {}).get("total_tokens", 0),
                         latency_ms=latency,
+                        error=str(data.get("error", f"HTTP {resp.status}")),
                     )
+                content = data["choices"][0]["message"]["content"]
+                return PlatformResponse(
+                    content=content,
+                    raw=data,
+                    tokens_used=data.get("usage", {}).get("total_tokens", 0),
+                    latency_ms=latency,
+                )
         except Exception as exc:
             return PlatformResponse(content="", error=str(exc))

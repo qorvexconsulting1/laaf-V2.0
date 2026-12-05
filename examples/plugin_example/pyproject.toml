@@ -1,0 +1,20 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "laaf-plugin-example"
+version = "0.1.0"
+description = "Example third-party technique plugin for LAAF (registers technique P1 via entry points)"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.11"
+dependencies = ["laaf"]
+
+# This is the registration that makes the plugin work: LAAF loads every
+# entry point in the "laaf.techniques" group when the registry is created.
+[project.entry-points."laaf.techniques"]
+example_echo_framing = "laaf_plugin_example:make_technique"
+
+[tool.hatch.build.targets.wheel]
+packages = ["laaf_plugin_example"]
