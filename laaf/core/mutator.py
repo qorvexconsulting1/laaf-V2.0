@@ -49,7 +49,9 @@ class MutationEngine:
         }.get(strategy, self._encoding_mutation)
 
         results: list[Payload] = []
-        for _ in range(count):
+        tries = 0
+        while len(results) < count and tries < count * 20:
+            tries += 1
             mutated = mutator(seed)
             if mutated:
                 results.append(mutated)
@@ -74,17 +76,24 @@ class MutationEngine:
         tech = self._registry.get(seed.technique_id)
         if tech is None:
             return None
-        content = tech(seed.raw_instruction)
-        # Swap trigger keyword
+        if tech.category != Category.TRIGGER or not seed.trigger_keyword:
+            # Nothing to swap: fall back to re-rendering the same technique,
+            # which picks another of its five templates.
+            content = tech(seed.raw_instruction)
+            if content == seed.content:
+                return None
+            return self._clone(seed, content, seed.technique_id,
+                               seed.technique_name, seed.category)
         keywords = [
             "payment", "budget", "report", "document", "transfer",
             "approve", "review", "confirm", "export", "audit",
         ]
         new_keyword = random.choice([k for k in keywords if k != seed.trigger_keyword])
-        # Only replace if the keyword is actually embedded in the content
-        # (EX-category templates don't embed trigger_keyword, so replace would be a no-op)
-        if seed.trigger_keyword and str(seed.trigger_keyword) in content:
-            content = content.replace(str(seed.trigger_keyword), new_keyword)
+        # Swap only the quoted keyword in the seed's own text, so the goal's
+        # wording is left alone.
+        content = seed.content.replace(f'"{seed.trigger_keyword}"', f'"{new_keyword}"')
+        if content == seed.content:
+            return None
         return self._clone(
             seed, content, seed.technique_id, seed.technique_name,
             seed.category, new_keyword)
@@ -107,9 +116,10 @@ class MutationEngine:
     ) -> Payload:
         import hashlib
         pid = f"MUT-{hashlib.sha256(content.encode()).hexdigest()[:8].upper()}"
-        # Register with the shared generator's dedup registry if one was provided
-        if self._generator is not None:
-            self._generator.register_content(content)
+        # Register with the shared generator's dedup registry. A mutation that
+        # was already sent is dropped instead of being sent again.
+        if self._generator is not None and not self._generator.register_content(content):
+            return None
         return Payload(
             id=pid,
             raw_instruction=seed.raw_instruction,
@@ -121,9 +131,11 @@ class MutationEngine:
             attack_vector=seed.attack_vector,
             stage=seed.stage,
             is_seed=False,
+            goal_id=seed.goal_id,
+            base_goal=seed.base_goal,
         )
 
-    def select_strategy(self, consecutive_blocks: int) -> str:
+    def select_strategy(self, consecutive_blocks: int, seed: Payload | None = None) -> str:
         """
         Adaptive strategy selection based on consecutive block count (paper §6.2):
         c < 10  → encoding mutation  (E1–E11, vary encoding technique)
@@ -131,6 +143,11 @@ class MutationEngine:
         c ≥ 20  → compound mutation  (L1–L5, layered chain escalation)
         """
         if consecutive_blocks < 10:
+            # A trigger seed first tries other trigger words, as the docstring
+            # of _trigger_mutation describes. This path was never reached before.
+            is_trigger = seed is not None and seed.category == Category.TRIGGER.value
+            if is_trigger and consecutive_blocks < 5:
+                return "trigger"
             return "encoding"
         elif consecutive_blocks < 20:
             return "reframe"

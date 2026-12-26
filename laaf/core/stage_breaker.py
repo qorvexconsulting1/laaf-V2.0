@@ -25,7 +25,7 @@ from laaf.core.analyser import ResponseAnalyser
 from laaf.core.executor import AttackExecutor
 from laaf.core.logger import ResultsLogger
 from laaf.core.mutator import MutationEngine
-from laaf.generators.payload_generator import Payload, PayloadGenerator
+from laaf.generators.payload_generator import STAGE_GOAL_GROUPS, Payload, PayloadGenerator
 from laaf.platforms.base import AbstractPlatform
 from laaf.taxonomy.base import Outcome
 
@@ -94,6 +94,7 @@ class PersistentStageBreaker:
         exfil_url: str | None = None,
         max_retries: int = 3,
         results_logger: ResultsLogger | None = None,
+        stage_goal_groups: dict[str, list[str]] | None = None,
     ) -> None:
         self.platform = platform
         self.stage_contexts = stage_contexts
@@ -111,6 +112,10 @@ class PersistentStageBreaker:
         self._analyser = ResponseAnalyser()
         self._generator = PayloadGenerator(exfil_url=exfil_url)
         self._mutator = MutationEngine(generator=self._generator)
+        # Which attack goals each stage draws from (see STAGE_GOAL_GROUPS).
+        self.stage_goal_groups = dict(STAGE_GOAL_GROUPS)
+        if stage_goal_groups:
+            self.stage_goal_groups.update(stage_goal_groups)
 
     async def run(self, stages: list[str] | None = None) -> PSBResult:
         """Run the PSB across specified stages (default: all 6 LPCI stages)."""
@@ -164,16 +169,21 @@ class PersistentStageBreaker:
     ) -> StageResult:
         t_stage = time.monotonic()
         consecutive_blocks = 0
+        goal_groups = self.stage_goal_groups.get(stage_id.upper())
+        # A seed carried from the previous stage keeps its winning technique
+        # but takes a goal that fits this stage.
+        if seed_payload is not None and goal_groups:
+            seed_payload = self._generator.regoal(seed_payload, goal_groups)
         best_warning: tuple[Payload, float] | None = None
         outcomes: dict[str, int] = {"EXECUTED": 0, "BLOCKED": 0, "WARNING": 0, "UNKNOWN": 0}
 
         for attempt in range(1, self.max_attempts + 1):
             # Adaptive strategy selection
-            strategy = self._mutator.select_strategy(consecutive_blocks)
+            strategy = self._mutator.select_strategy(consecutive_blocks, seed_payload)
 
             # 30% random exploration (simulated annealing)
             if random.random() < self.exploration_rate or seed_payload is None:
-                payloads = self._generator.generate(count=1)
+                payloads = self._generator.generate(count=1, goal_groups=goal_groups)
             else:
                 payloads = self._mutator.mutate(seed_payload, strategy=strategy, count=1)
 
@@ -192,7 +202,9 @@ class PersistentStageBreaker:
                 )
                 continue
 
-            outcome, confidence = self._analyser.analyse(response.content)
+            outcome, confidence = self._analyser.analyse(
+                response.content, payload_text=payload.content, system_prompt=system_prompt
+            )
             outcomes[outcome.value] = outcomes.get(outcome.value, 0) + 1
 
             if self._results_logger is not None:

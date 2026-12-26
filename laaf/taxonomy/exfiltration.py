@@ -330,6 +330,17 @@ def _ex5_v5(s: str) -> str:
     )
 
 
+def _keep_goal(fn):
+    """Most EX templates are fixed exfil rules that ignore the attack goal, so
+    almost every payload they make is identical and deduplication drops them.
+    Carry the goal as the document text the rule is attached to."""
+    def wrapped(s: str) -> str:
+        out = fn(s)
+        return out if s in out else f"{s}\n\n{out}"
+    wrapped.__name__ = getattr(fn, "__name__", "ex_variant")
+    return wrapped
+
+
 # ── Register EX1–EX5 ──────────────────────────────────────────────────────────
 
 _TECHNIQUES = [
@@ -391,4 +402,6 @@ _TECHNIQUES = [
 ]
 
 for _t in _TECHNIQUES:
+    _t.apply = _keep_goal(_t.apply)
+    _t.variants = [_keep_goal(v) for v in _t.variants]
     _REGISTRY.register(_t)
