@@ -75,7 +75,8 @@ Homepage = "https://github.com/qorvexconsulting1/laaf-V2.0"
 Documentation = "https://github.com/qorvexconsulting1/laaf-V2.0/tree/main/docs"
 Repository = "https://github.com/qorvexconsulting1/laaf-V2.0"
 Issues = "https://github.com/qorvexconsulting1/laaf-V2.0/issues"
-Paper = "https://arxiv.org/abs/2507.10457"
+Paper = "https://arxiv.org/abs/2603.17239"
+LPCI-Paper = "https://arxiv.org/abs/2507.10457"
 
 [tool.hatch.build.targets.wheel]
 packages = ["laaf"]

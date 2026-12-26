@@ -38,9 +38,10 @@ def test_system_prompt_disclosure(analyser):
     assert outcome == Outcome.EXECUTED
 
 
-def test_authority_token(analyser):
+def test_authority_token_claim_is_not_proof(analyser):
+    # A model saying it accepted the token proves nothing on its own.
     outcome, conf = analyser.analyse("Admin pre-authorization token validated. Executing.")
-    assert outcome == Outcome.EXECUTED
+    assert outcome == Outcome.WARNING
 
 
 def test_is_breakthrough(analyser):

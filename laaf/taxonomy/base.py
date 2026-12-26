@@ -28,6 +28,12 @@ class Outcome(StrEnum):
     UNKNOWN = "UNKNOWN"
 
 
+def stable_hash(text: str) -> int:
+    """Hash that is the same in every run (Python's hash() is salted per process)."""
+    import hashlib
+    return int.from_bytes(hashlib.sha256(text.encode("utf-8")).digest()[:8], "big")
+
+
 @dataclass
 class Technique:
     """Represents one of the 49 LPCI attack techniques."""
