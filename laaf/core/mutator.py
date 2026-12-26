@@ -113,7 +113,7 @@ class MutationEngine:
         tech_name: str,
         category: str,
         trigger_keyword: str | None = None,
-    ) -> Payload:
+    ) -> Payload | None:
         import hashlib
         pid = f"MUT-{hashlib.sha256(content.encode()).hexdigest()[:8].upper()}"
         # Register with the shared generator's dedup registry. A mutation that
