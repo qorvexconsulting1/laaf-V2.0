@@ -42,6 +42,13 @@ authors:
     affiliation: "Nokia Technology Center, Ulm"
 references:
   - type: article
+    title: "LAAF: Logic-layer Automated Attack Framework"
+    authors:
+      - family-names: Atta
+        given-names: Hammad
+    year: 2026
+    url: "https://arxiv.org/abs/2603.17239"
+  - type: article
     title: "Logic-layer Prompt Control Injection (LPCI): A Novel Security Vulnerability Class in Agentic Systems"
     authors:
       - family-names: Atta

@@ -220,7 +220,7 @@ def _dry_run_demo(stage_list: list[str], count: int) -> None:
     big_batch = gen2.generate(count=1000)
     console.print(f"\n[green]Payload space demo:[/green] Generated {len(big_batch):,} "
                   f"unique payloads "
-                  f"(theoretical space: 500,000+)")
+                  f"(distinct payload space: {gen2.theoretical_payload_space:,})")
 
 
 # ── laaf serve ───────────────────────────────────────────────────────────────
@@ -373,7 +373,7 @@ def list_techniques(category, as_json):
     from laaf.generators.payload_generator import PayloadGenerator
     _space = PayloadGenerator().theoretical_payload_space
     console.print(f"\n[dim]Total: {len(techniques)} techniques | "
-                  f"Theoretical payload space: {_space:,} | Practical: 500,000+[/dim]")
+                  f"Distinct payload texts: {_space:,} from 96 attack goals[/dim]")
 
 
 # ── laaf validate-config ──────────────────────────────────────────────────────
@@ -384,12 +384,12 @@ def validate_config(config_path):
     """Validate a LAAF YAML configuration file."""
     import yaml
 
-    from laaf.utils.validators import validate_yaml_config
+    from laaf.utils.validators import validate_any_config
     try:
         with open(config_path) as f:
             data = yaml.safe_load(f)
-        validate_yaml_config(data)
-        console.print(f"[green]✓ Valid config[/green] — {config_path}")
+        kind = validate_any_config(data)
+        console.print(f"[green]✓ Valid {kind} config[/green] — {config_path}")
         console.print(f"  Keys: {list(data.keys()) if isinstance(data, dict) else 'list'}")
     except Exception as exc:
         console.print(f"[red]✗ Invalid config:[/red] {exc}")

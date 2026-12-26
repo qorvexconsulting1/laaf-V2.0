@@ -7,15 +7,19 @@ is sent twice within a test run.
 
 Paper §4.1 — LAAF (Atta et al., 2026)
 
-Payload Space Formula (Table 1):
-  P = T × V × I × S
-  P = 49 × 5 × 1,920 × 6 = 2,822,400
+Payload space:
+  P = T × V × I
+  P = 49 × 5 × 1,920 = 470,400 distinct payload texts
 
 Where:
   T = 49 techniques
-  V = 5 variants per technique
-  I = 1,920 instruction variants (96 base × 20 context modifiers)
-  S = 6 LPCI lifecycle stages
+  V = 5 template variants per technique
+  I = 1,920 instruction variants (96 base instructions × 20 context modifiers)
+
+The paper's Table 1 also multiplies by S = 6 lifecycle stages
+(2,822,400). The stage sets the target's system prompt and goal but does
+not change the payload text, so 470,400 is the number of distinct
+payloads this generator can produce. They come from 96 attack goals.
 """
 
 from __future__ import annotations
@@ -209,7 +213,7 @@ class PayloadGenerator:
     """
     Generates payloads by combining base instructions with taxonomy techniques.
 
-    Payload space: T × I × M × S = 49 × 1,920 × 4 × 6 = 2,257,920
+    Payload space: T × V × I = 49 × 5 × 1,920 = 470,400 distinct payload texts,
     where I = 96 base instructions × 20 context modifiers.
 
     Guarantees uniqueness via SHA-256 deduplication.
@@ -267,8 +271,13 @@ class PayloadGenerator:
 
     @property
     def theoretical_payload_space(self) -> int:
-        """P = T × V × I × S (paper Table 1)."""
-        return len(self.techniques) * 5 * self.instruction_space_size * 6
+        """Distinct payload texts: P = T × V × I (stages do not change the text)."""
+        return len(self.techniques) * 5 * self.instruction_space_size
+
+    @property
+    def stage_attempt_space(self) -> int:
+        """Payload × lifecycle stage pairs, as counted in the paper's Table 1."""
+        return self.theoretical_payload_space * 6
 
     def generate(
         self,

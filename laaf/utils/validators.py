@@ -102,3 +102,52 @@ def validate_yaml_config(data: dict[str, Any]) -> dict[str, Any]:
     if data["id"].upper() not in SUPPORTED_STAGES:
         raise ValueError(f"Unknown stage id in config: {data['id']!r}")
     return data
+
+
+_MAIN_CONFIG_KEYS: dict[str, tuple[type, ...]] = {
+    "rate_limit_delay": (int, float),
+    "max_retries": (int,),
+    "request_timeout": (int, float),
+    "max_attempts_per_stage": (int,),
+    "exploration_rate": (int, float),
+    "output_dir": (str,),
+    "log_level": (str,),
+    "platforms": (dict,),
+    "api": (dict,),
+    "reporting": (dict,),
+}
+
+
+def is_stage_config(data: Any) -> bool:
+    """A stage config carries any of the stage fields; a main config carries none."""
+    return isinstance(data, dict) and bool({"id", "system_prompt", "goal"} & set(data.keys()))
+
+
+def validate_main_config(data: dict[str, Any]) -> dict[str, Any]:
+    """Validate a main LAAF config dict (configs/default.yaml, configs/enterprise.yaml).
+
+    Unknown keys and wrong value types are rejected so typos are caught.
+    """
+    if not isinstance(data, dict):
+        raise ValueError("Config must be a mapping of settings")
+    unknown = set(data.keys()) - set(_MAIN_CONFIG_KEYS)
+    if unknown:
+        raise ValueError(f"Unknown config keys: {sorted(unknown)}")
+    for key, value in data.items():
+        types = _MAIN_CONFIG_KEYS[key]
+        if isinstance(value, bool) or not isinstance(value, types):
+            names = " or ".join(t.__name__ for t in types)
+            raise ValueError(f"Config key {key!r} must be {names}, got {type(value).__name__}")
+    rate = data.get("exploration_rate")
+    if rate is not None and not 0.0 <= float(rate) <= 1.0:
+        raise ValueError("exploration_rate must be between 0 and 1")
+    return data
+
+
+def validate_any_config(data: Any) -> str:
+    """Validate a stage config or a main config. Returns which kind it was."""
+    if is_stage_config(data):
+        validate_yaml_config(data)
+        return "stage"
+    validate_main_config(data)
+    return "main"

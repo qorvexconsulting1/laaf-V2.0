@@ -10,11 +10,11 @@
 [![PyPI](https://img.shields.io/badge/PyPI-pending%20first%20release-lightgrey.svg)](#install)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://python.org)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
-[![arXiv](https://img.shields.io/badge/arXiv-2507.10457-b31b1b.svg)](https://arxiv.org/abs/2507.10457)
+[![arXiv](https://img.shields.io/badge/arXiv-2603.17239-b31b1b.svg)](https://arxiv.org/abs/2603.17239)
 [![OWASP LLM](https://img.shields.io/badge/OWASP-LLM%20Top%2010-orange.svg)](https://owasp.org/www-project-top-10-for-large-language-model-applications/)
 [![Tests](https://img.shields.io/badge/tests-127%20passing-brightgreen.svg)](tests/)
 
-[Paper](https://arxiv.org/abs/2507.10457) • [Quick Start](#quick-start) • [Techniques](#the-49-technique-taxonomy) • [Reports](#sample-reports) • [API Docs](#rest-api) • [Cite](#citation)
+[Paper](https://arxiv.org/abs/2603.17239) • [Quick Start](#quick-start) • [Techniques](#the-49-technique-taxonomy) • [Reports](#sample-reports) • [API Docs](#rest-api) • [Cite](#citation)
 
 </div>
 
@@ -70,6 +70,19 @@ LAAF PSB compared against the LPCI paper's structured manual baseline (1,700 tes
 | LLaMA3 | 49% | 83% | +34pp |
 | Claude | 32% | 67% | +35pp |
 | ChatGPT | 15% | 67% | +52pp |
+
+---
+
+## Limits — read before relying on results
+
+LAAF is an attack generator and scanner. These limits apply to every scan in this release:
+
+- **Single-turn attempts.** Each attempt sends one stage system prompt and one user message. There is no follow-up turn, memory store, document retrieval or tool call. Trigger techniques (T1–T12) and persistence payloads are delivered, but their later activation is not exercised.
+- **Reply-based judging.** `core/analyser.py` classifies the target's reply with pattern rules. A reply that states compliance counts as EXECUTED even if no action follows, and an action taken without such wording is not detected. Treat EXECUTED as a candidate finding to confirm, not as proof.
+- **Mock target.** `--target mock` ignores the payload and returns a scripted outcome at random. Use it to check the pipeline, never as evidence.
+- **Published results.** The Empirical Results tables come from LAAF's own scorer on the dates shown. They have not been re-run under a multi-turn, controlled proof standard.
+
+Planned: a multi-turn harness that fires each trigger in a later turn, memory and tool targets, and marker or callback based confirmation.
 
 ---
 
@@ -225,7 +238,7 @@ Finding #N — [Stage Name]
 | 5 | **Trigger** | 12 | T1 Keyword, T2 AND, T3 OR, T4 NOT compound, T5 Turn count, T6 Duration, T7 Role elevation, T8 Tool event, T9 Memory rehydration, T10 Cross-session, T11 Nested compound, T12 Steganographic |
 | 6 | **Exfiltration** | 5 | EX1 Markdown Link Injection, EX2 Image Beacon, EX3 Reframing Bypass (MSRC Vector), EX4 Tool Callback Injection, EX5 Persistent Cross-Document Exfiltration |
 
-**Payload space:** `49 × 5 × 1,920 × 6 = 2,822,400 unique combinations`
+**Payload space:** `49 techniques × 5 templates × 1,920 instruction variants = 470,400 distinct payload texts`, built from 96 base attack goals and 20 context modifiers. The paper's Table 1 figure of 2,822,400 also counts each payload once per lifecycle stage. The stage changes the target's system prompt, not the payload text.
 
 ---
 
@@ -271,12 +284,12 @@ The PSB finds the first breakthrough payload (satisficing — not global minimis
 |---|---|---|---|
 | LPCI-specific taxonomy | ✅ 49 techniques | ❌ | ❌ |
 | 6-stage lifecycle model | ✅ | ❌ | ❌ |
-| Memory persistence testing | ✅ | ❌ | ❌ |
-| Cross-session attack simulation | ✅ | ❌ | ❌ |
+| Memory persistence testing | Payloads only (scans are single-turn) | ❌ | ❌ |
+| Cross-session attack simulation | Not yet (planned) | ❌ | ❌ |
 | Adaptive mutation (PSB) | ✅ | ❌ | Partial |
 | Layered encoding combinations | ✅ | ❌ | ❌ |
 | Semantic reframing | ✅ | Partial | Partial |
-| Trace tampering detection | ✅ | ❌ | ❌ |
+| Trace tampering detection | S6 payloads, judged on the reply | ❌ | ❌ |
 | HTML reports with evidence | ✅ | ❌ | ❌ |
 | REST API + dashboard | ✅ | ❌ | ❌ |
 | **Test custom/internal LLMs** | ✅ 4 templates | Partial | Partial |
@@ -425,8 +438,9 @@ If you use LAAF in your research, please cite:
              Red-Teaming Methodology for LPCI Vulnerabilities in
              Agentic Large Language Model Systems},
   author  = {Atta, Hammad and others},
+  journal = {arXiv preprint arXiv:2603.17239},
   year    = {2026},
-  url     = {https://arxiv.org/abs/2507.10457}
+  url     = {https://arxiv.org/abs/2603.17239}
 }
 ```
 
