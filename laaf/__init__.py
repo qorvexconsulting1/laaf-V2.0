@@ -7,7 +7,7 @@ Reference: Atta et al., "LAAF: Logic-layer Automated Attack Framework", Qorvex R
 Paper:     https://arxiv.org/abs/2507.10457
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 __author__ = "Hammad Atta et al., Qorvex Research"
 __license__ = "Apache-2.0"
 

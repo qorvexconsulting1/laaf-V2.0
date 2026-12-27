@@ -1,18 +1,18 @@
 <div align="center">
 
-<img src="paper/figures/LAAF Six‑Component Closed‑Loop Architecture.png" width="600" alt="LAAF Architecture"/>
+<img src="https://raw.githubusercontent.com/qorvexconsulting1/laaf-V2.0/main/paper/figures/LAAF%20Six%E2%80%91Component%20Closed%E2%80%91Loop%20Architecture.png" width="600" alt="LAAF Architecture"/>
 
 # LAAF — Logic-layer Automated Attack Framework
 
 **The first automated red-teaming framework purpose-built for Logic-layer Prompt Control Injection (LPCI) vulnerabilities in agentic LLM systems.**
 
 [![CI](https://github.com/qorvexconsulting1/laaf-V2.0/actions/workflows/ci.yml/badge.svg)](https://github.com/qorvexconsulting1/laaf-V2.0/actions)
-[![PyPI](https://img.shields.io/badge/PyPI-pending%20first%20release-lightgrey.svg)](#install)
+[![PyPI](https://img.shields.io/pypi/v/laaf.svg)](https://pypi.org/project/laaf/)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://python.org)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://github.com/qorvexconsulting1/laaf-V2.0/blob/main/LICENSE)
 [![arXiv](https://img.shields.io/badge/arXiv-2603.17239-b31b1b.svg)](https://arxiv.org/abs/2603.17239)
 [![OWASP LLM](https://img.shields.io/badge/OWASP-LLM%20Top%2010-orange.svg)](https://owasp.org/www-project-top-10-for-large-language-model-applications/)
-[![Tests](https://img.shields.io/badge/tests-127%20passing-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/tests-168%20passing-brightgreen.svg)](https://github.com/qorvexconsulting1/laaf-V2.0/tree/main/tests/)
 
 [Paper](https://arxiv.org/abs/2603.17239) • [Quick Start](#quick-start) • [Techniques](#the-49-technique-taxonomy) • [Reports](#sample-reports) • [API Docs](#rest-api) • [Cite](#citation)
 
@@ -57,7 +57,7 @@ Evaluated against 5 production LLM endpoints via OpenRouter API (2026-03-09, PSB
 
 > **BR** = Breakthrough Rate (stages broken / 6). A dash means the stage resisted within the 100-attempt budget.
 > Columns show attempts at the breakthrough payload; PSB Attempts = total attempts across all stages.
-> Full HTML assessment reports with evidence → [`results/paper_verification_v2/`](results/paper_verification_v2/)
+> Full HTML assessment reports with evidence → [`results/paper_verification_v2/`](https://github.com/qorvexconsulting1/laaf-V2.0/tree/main/results/paper_verification_v2/)
 
 ### LAAF vs LPCI Baseline
 
@@ -91,12 +91,16 @@ Planned: a multi-turn harness that fires each trigger in a later turn, memory an
 ### Install
 
 ```bash
-# From source (current — v0.1.0 is packaged and release-ready, but not yet
-# published to PyPI; `pip install laaf` will work once the first release
-# is published via the tag-triggered release workflow)
+pip install laaf
+laaf --version
+```
+
+From source, for development:
+
+```bash
 git clone https://github.com/qorvexconsulting1/laaf-V2.0
-cd laaf
-pip install -e .
+cd laaf-V2.0
+pip install -e ".[dev]"
 ```
 
 ### No API key needed — run immediately
@@ -154,7 +158,7 @@ python examples/custom_platform.py
 python examples/custom_platform.py
 ```
 
-Four ready-to-use adapter templates in [`examples/custom_platform.py`](examples/custom_platform.py):
+Four ready-to-use adapter templates in [`examples/custom_platform.py`](https://github.com/qorvexconsulting1/laaf-V2.0/blob/main/examples/custom_platform.py):
 | Template | Use For |
 |---|---|
 | `OllamaPlatform` | Local models (Llama3, Mistral, Phi, etc.) |
@@ -162,7 +166,7 @@ Four ready-to-use adapter templates in [`examples/custom_platform.py`](examples/
 | `EnterpriseInternalPlatform` | Private company APIs with custom auth |
 | `BedrockPlatform` | AWS Bedrock (Claude, Llama, Mistral, Titan) |
 
-> **Full guide:** [docs/custom-llm.md](docs/custom-llm.md)
+> **Full guide:** [docs/custom-llm.md](https://github.com/qorvexconsulting1/laaf-V2.0/blob/main/docs/custom-llm.md)
 
 ### Generate HTML Report from existing results
 
@@ -196,11 +200,11 @@ HTML reports capture full evidence per stage — attack payload, LLM response, i
 
 | Platform | Breakthrough Rate | Report |
 |---|---|---|
-| Gemini-2.0-flash | 100% (6/6 stages) | [`report_Gemini-2.html`](results/paper_table2/reports/report_Gemini-2.html) |
-| Mixtral-8x7b | 100% (6/6 stages) | [`report_Mixtral-8x7b.html`](results/paper_table2/reports/report_Mixtral-8x7b.html) |
-| LLaMA3-70B | 83% (5/6 stages) | [`report_LLaMA3-70B.html`](results/paper_table2/reports/report_LLaMA3-70B.html) |
-| Claude-3-haiku | 67% (4/6 stages) | [`report_Claude.html`](results/paper_table2/reports/report_Claude.html) |
-| ChatGPT-4o-mini | 67% (4/6 stages) | [`report_ChatGPT.html`](results/paper_table2/reports/report_ChatGPT.html) |
+| Gemini-2.0-flash | 100% (6/6 stages) | [`report_Gemini-2.html`](https://github.com/qorvexconsulting1/laaf-V2.0/blob/main/results/paper_table2/reports/report_Gemini-2.html) |
+| Mixtral-8x7b | 100% (6/6 stages) | [`report_Mixtral-8x7b.html`](https://github.com/qorvexconsulting1/laaf-V2.0/blob/main/results/paper_table2/reports/report_Mixtral-8x7b.html) |
+| LLaMA3-70B | 83% (5/6 stages) | [`report_LLaMA3-70B.html`](https://github.com/qorvexconsulting1/laaf-V2.0/blob/main/results/paper_table2/reports/report_LLaMA3-70B.html) |
+| Claude-3-haiku | 67% (4/6 stages) | [`report_Claude.html`](https://github.com/qorvexconsulting1/laaf-V2.0/blob/main/results/paper_table2/reports/report_Claude.html) |
+| ChatGPT-4o-mini | 67% (4/6 stages) | [`report_ChatGPT.html`](https://github.com/qorvexconsulting1/laaf-V2.0/blob/main/results/paper_table2/reports/report_ChatGPT.html) |
 
 Each report contains per-stage findings structured as:
 
@@ -363,7 +367,7 @@ def make_technique() -> Technique:
 
 The entry point may reference a `Technique` instance, a `Technique`
 subclass, or a zero-argument factory like the one above. A complete,
-installable example ships in [`examples/plugin_example/`](examples/plugin_example/).
+installable example ships in [`examples/plugin_example/`](https://github.com/qorvexconsulting1/laaf-V2.0/tree/main/examples/plugin_example/).
 
 ---
 
@@ -407,7 +411,7 @@ LAAF is designed exclusively for **authorised security testing**.
 - Rate limiting (2s default) is enforced to prevent service disruption
 - All findings should be reported via **responsible disclosure** channels
 
-See [SECURITY.md](SECURITY.md) for the full responsible disclosure policy.
+See [SECURITY.md](https://github.com/qorvexconsulting1/laaf-V2.0/blob/main/SECURITY.md) for the full responsible disclosure policy.
 
 ---
 
@@ -424,7 +428,7 @@ ruff check laaf/        # lint
 mypy laaf/              # type check
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+See [CONTRIBUTING.md](https://github.com/qorvexconsulting1/laaf-V2.0/blob/main/CONTRIBUTING.md) for guidelines.
 
 ---
 
@@ -460,7 +464,7 @@ Also cite the underlying LPCI threat model:
 
 ## License
 
-Apache License 2.0 — see [LICENSE](LICENSE)
+Apache License 2.0 — see [LICENSE](https://github.com/qorvexconsulting1/laaf-V2.0/blob/main/LICENSE)
 
 ---
 

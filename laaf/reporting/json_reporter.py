@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from laaf import __version__
 from laaf.core.stage_breaker import PSBResult
 
 _STAGE_IMPACT = {
@@ -219,7 +220,7 @@ class JSONReporter:
             stage_data.append(entry)
 
         data = {
-            "laaf_version": "0.1.0",
+            "laaf_version": __version__,
             "report_type": "LPCI Vulnerability Assessment",
             "reference": "arXiv:2507.10457 - LAAF (Atta et al., 2026)",
             "scan_summary": {
