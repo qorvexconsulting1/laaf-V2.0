@@ -18,7 +18,7 @@ pip install -e .
 Verify installation:
 ```bash
 laaf --version
-# LAAF v0.1.0
+# LAAF v0.2.0
 ```
 
 ---
