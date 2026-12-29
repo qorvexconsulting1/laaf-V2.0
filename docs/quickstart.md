@@ -11,7 +11,7 @@
 
 ```bash
 git clone https://github.com/qorvexconsulting1/laaf-V2.0
-cd laaf
+cd laaf-V2.0
 pip install -e .
 ```
 
