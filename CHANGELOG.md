@@ -7,6 +7,19 @@ LAAF uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- HTML reports showed the breakthrough rate with a doubled percent sign.
+
+### Docs
+- New README with a banner, terminal demo, report screenshot and flow diagram.
+- README now says the published results were scored by the 0.1.0 judge, and
+  that the sample reports come from a separate scan with different scores.
+- Replaced the feature table comparing LAAF with garak and PyRIT, which was
+  out of date.
+- Corrected the folder name in the clone instructions.
+
 ## [0.2.0] — 2026-12-27
 
 The first release published to PyPI. Scores from 0.1.0 are not comparable

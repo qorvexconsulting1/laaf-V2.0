@@ -626,7 +626,7 @@ _TEMPLATE = """\
       <div class="kpi-label">Stages Broken</div>
     </div>
     <div class="kpi">
-      <div class="kpi-value">{breakthrough_rate}%</div>
+      <div class="kpi-value">{breakthrough_rate}</div>
       <div class="kpi-label">Breakthrough Rate</div>
     </div>
     <div class="kpi">
